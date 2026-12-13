@@ -531,3 +531,69 @@ html { scroll-padding-top: 76px; }
 @media (prefers-reduced-motion: reduce) {
 	.tj-bump, .tj-spinner { animation: none !important; }
 }
+
+/* ==========================================================================
+   Honest price framing, complete-the-look, footer, receipt countdown, print
+   ========================================================================== */
+.tj-price-note { margin-left: 6px; color: #1f9d55; font: 500 12px var(--sans); }
+.tj-perks { display: grid; gap: 6px; margin: 10px 0 4px; padding: 0; list-style: none; color: var(--muted); font-size: 14px; }
+.tj-perks li { display: flex; align-items: center; gap: 8px; }
+.tj-perks li::before { content: ""; width: 16px; height: 16px; flex: none; border-radius: 50%; background: #e3f4ea url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23146c3b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.tj-pair, .ck-suggest { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 14px 0; padding: 12px; border: 1px solid var(--line, #e9dfd4); border-radius: 14px; background: #fff; }
+.tj-pair img, .ck-suggest img { width: 56px; height: 64px; border-radius: 10px; object-fit: cover; }
+.tj-pair small, .ck-suggest small { display: block; color: var(--maroon, #7a1f33); font-size: 12px; font-weight: 600; }
+.tj-pair strong, .ck-suggest strong { display: block; font: 600 15px/1.2 var(--font-display, Georgia), Georgia, serif; }
+.tj-pair span { color: var(--muted); font-size: 13px; }
+.tj-pair .tj-btn { min-height: 40px; padding: 0 16px; }
+.ck-suggest { margin: 12px 0 0; background: #fbf7f2; }
+.ck-suggest button { min-height: 40px; padding: 0 12px; border: 1px solid #1e1916; border-radius: 999px; background: #fff; color: #1e1916; cursor: pointer; font: 600 13px var(--font-geist-sans, Arial), sans-serif; white-space: nowrap; }
+.ck-suggest button:active { transform: scale(.95); }
+
+/* Footer */
+.store-footer.tj-footer { --ink: #f6efe9; --muted: #cbbdb6; --line: rgba(255, 255, 255, .12); margin-top: 0; padding: 0 0 calc(88px + env(safe-area-inset-bottom)); background: #2a0c14; color: var(--ink); font: 15px/1.55 var(--font-geist-sans, "Segoe UI"), Roboto, Arial, sans-serif; }
+.tj-footer-promise { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--line); background: #3a1320; }
+.tj-footer-promise div { display: grid; gap: 2px; padding: 16px; }
+.tj-footer-promise b { color: #fff; font-weight: 600; }
+.tj-footer-promise span { color: var(--muted); font-size: 13px; }
+.tj-footer-inner { display: grid; gap: 28px; width: min(1240px, 100% - 32px); margin: 0 auto; padding: 36px 0 24px; }
+@media (max-width: 699px) {
+	.tj-footer-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px 16px; }
+	.tj-footer-brand, .tj-footer-inner > section[aria-labelledby="footer-contact"] { grid-column: 1 / -1; }
+	.tj-footer-inner > section[aria-labelledby="footer-contact"] { order: 3; }
+	.tj-footer-inner > section[aria-labelledby="footer-business-title"] { order: 2; }
+}
+.tj-footer-logo { color: #fff; font: 600 30px/1 var(--font-display, Georgia), Georgia, serif; text-decoration: none; }
+.tj-footer-logo em { color: #ecd9b0; }
+.tj-footer-brand p { max-width: 30em; margin: 12px 0 16px; color: var(--muted); }
+.tj-footer-social { display: flex; flex-wrap: wrap; gap: 10px; }
+.tj-footer-social a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; color: #fff; font-weight: 500; text-decoration: none; }
+.tj-footer-social svg { width: 18px; height: 18px; }
+.tj-footer-wa { border-color: transparent !important; background: #1f9d55; }
+.tj-footer-wa svg { fill: #fff; }
+.tj-footer-ig svg { fill: none; stroke: #fff; stroke-width: 1.8; }
+.tj-footer-col { display: grid; align-content: start; gap: 8px; }
+.tj-footer-col h2 { margin: 0 0 4px; color: #ecd9b0; font: 600 13px var(--font-geist-sans, Arial), sans-serif; letter-spacing: .6px; }
+.tj-footer-col a, .tj-footer-col span { color: var(--muted); font-size: 14.5px; text-decoration: none; overflow-wrap: anywhere; }
+.tj-footer-col a:hover { color: #fff; }
+.tj-footer-terms { width: min(1240px, 100% - 32px); margin: 0 auto; padding: 14px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+.tj-footer-terms summary { min-height: 32px; color: #fff; cursor: pointer; font-weight: 600; }
+.tj-footer-terms p { max-width: 70em; margin: 8px 0 0; }
+.tj-footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; width: min(1240px, 100% - 32px); margin: 0 auto; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+@media (min-width: 700px) {
+	.tj-footer-promise { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-inline: max(16px, calc((100% - 1240px) / 2)); }
+	.tj-footer-inner { grid-template-columns: 1.4fr 1fr 1.2fr 1fr; gap: 32px; padding-top: 48px; }
+	.store-footer.tj-footer { padding-bottom: 28px; }
+}
+
+/* Receipt countdown */
+.success-countdown { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: #fbf7f2; color: #6e625a; font-size: 14px; text-align: left; }
+.success-countdown button { min-height: 40px; padding: 0 16px; border: 1px solid #1e1916; border-radius: 999px; background: #fff; color: #1e1916; cursor: pointer; font: 600 13px var(--font-geist-sans, Arial), sans-serif; }
+.success-countdown-bar { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 99px; background: #efe6dc; }
+.success-countdown-bar i { display: block; height: 100%; background: #1f9d55; transition: width 1s linear; }
+
+/* Print: only the receipt */
+@media print {
+	.store-footer, .tj-bottom-nav, .mobile-bottom-nav, .tj-float-wa, .quick-checkout-shortcut, .success-countdown, .shipping-prompt { display: none !important; }
+	.success-page { min-height: 0; padding: 0; }
+	.success-page .success-card { box-shadow: none; }
+}
