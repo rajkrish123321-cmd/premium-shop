@@ -9,6 +9,8 @@ import { motion } from "framer-motion";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 
 import UPICheckoutButton from "@/components/UPICheckoutButton";
+import StyleFinder from "@/components/StyleFinder";
+import LeadCapture from "@/components/LeadCapture";
 
 type ProductSpecification = { label: string; value: string };
 type Product = {
@@ -40,6 +42,31 @@ const PRODUCT_FINISHES = ["All finishes", "Oxidised", "Kundan", "Stone"];
 const SUGGESTED_PRODUCT_IDS = [3, 4, 6];
 const STOCK_LIMIT = 30;
 const CART_STORAGE_KEY = "trendy-jewellery-cart-v1";
+const WHATSAPP_NUMBER = "919279566257";
+const whatsappOrderLink = (product: Product) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Trendy Jewellery, I want to order: ${product.name} (₹${product.price.toLocaleString("en-IN")}). Is it available?`)}`;
+const PRODUCT_STRUCTURED_DATA = {
+	"@context": "https://schema.org",
+	"@type": "ItemList",
+	itemListElement: PRODUCTS.map((product, index) => ({
+		"@type": "ListItem",
+		position: index + 1,
+		item: {
+			"@type": "Product",
+			name: product.name,
+			description: product.desc,
+			image: `https://www.trendyjewellery.in${product.image}`,
+			category: product.category,
+			brand: { "@type": "Brand", name: "Trendy Jewellery" },
+			offers: {
+				"@type": "Offer",
+				price: product.price,
+				priceCurrency: "INR",
+				availability: "https://schema.org/InStock",
+				url: "https://www.trendyjewellery.in/#collection",
+			},
+		},
+	})),
+};
 const PRODUCT_BLUR_DATA_URL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 const readStoredCart = () => {
@@ -299,18 +326,20 @@ export default function StorePage() {
 	</aside>;
 
 	return <Drawer open={mobileCheckoutOpen} onOpenChange={setMobileCheckoutOpen}><div className="storefront" id="top">
-		<div className="trust-bar">ALL INDIA DELIVERY <span>•</span> TRUSTED AUTHENTIC BRAND <span>•</span> SECURE PAYMENTS</div>
-		<header className="site-header" style={{ borderBottom: "1px solid #e6dcc3", padding: "20px 40px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#fff", flexWrap: "nowrap", gap: 10 }}>
-			<h1 className="brand-title" style={{ fontSize: 26, letterSpacing: 2, color: "#b38728", margin: 0 }}>TRENDY JEWELLERY</h1>
+		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PRODUCT_STRUCTURED_DATA) }} />
+		<div className="trust-bar">ALL INDIA DELIVERY <span>•</span> HAND-FINISHED FASHION JEWELLERY <span>•</span> 14-DAY RETURNS</div>
+		<header className="site-header">
+			<h1 className="brand-title">Trendy <span>Jewellery</span></h1>
+			<nav className="header-links" aria-label="Store sections"><a href="#collection">Shop</a><a href="#style-finder">Style finder</a><a href="#returns">Returns</a><a href="#join">New arrivals</a></nav>
 			<Link className="account-link" href={session ? "/dashboard" : "/login"}><span className="account-avatar">{session ? initials : "TJ"}</span><span><small>{session ? "Welcome back" : "Personal room"}</small><strong>{session ? displayName : "Log in / Sign up"}</strong></span></Link>
 			<button className="cart-badge" type="button" aria-label={`${cartItemCount} items in cart. Review cart and checkout.`} onClick={scrollToPayment}><span aria-hidden="true">🛍</span> Cart <b>{cartItemCount}</b></button>
 		</header>
 		<section className="hero-section">
 			<div className="hero-copy">
-				<p className="hero-kicker">THE EVERYDAY HEIRLOOM EDIT</p>
-				<h2>A little brilliance, every day.</h2>
-				<p>Hand-finished jewellery for moments that feel like yours.</p>
-				<a className="hero-cta" href="#collection">Discover the collection <span aria-hidden="true">↘</span></a>
+				<p className="hero-kicker">Oxidised · Kundan · Stone</p>
+				<h2>Jewellery for every festival, wedding and Monday.</h2>
+				<p>Hand-finished fashion jewellery from Chas, Bokaro. From ₹52, delivered across India with 14-day returns.</p>
+				<div className="hero-actions"><a className="hero-cta" href="#collection">Shop the collection <span aria-hidden="true">↘</span></a><a className="hero-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, please share your latest designs.")}`} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a></div>
 			</div>
 			<div className="hero-art" aria-hidden="true"><img src="/item3.jpg" alt="" /></div>
 		</section>
@@ -331,7 +360,7 @@ export default function StorePage() {
 				<div className="category-filters finish-filters" role="group" aria-label="Filter products by finish">{PRODUCT_FINISHES.map(finish => <button key={finish} type="button" className={`category-chip${activeFinish === finish ? " is-active" : ""}`} aria-pressed={activeFinish === finish} onClick={() => setActiveFinish(finish)}>{finish}</button>)}</div>
 				<div className="product-grid">{visibleProducts.map(product => { const quantity = cart[product.id] || 0; return <motion.article key={product.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.5, ease: "easeOut" }} whileHover={{ y: -5 }} className="luxury-card product-card" data-reveal>
 					<div className="product-visual"><motion.button className="product-image-open" type="button" aria-label={`View details for ${product.name}`} whileTap={{ scale: 0.97 }} onClick={() => { setDetailImageZoomed(false); setSelectedProduct(product); }}><Image className="product-image-primary" src={product.image} alt="" fill sizes="(max-width: 699px) 100vw, (max-width: 1200px) 50vw, 25vw" placeholder="blur" blurDataURL={PRODUCT_BLUR_DATA_URL} /><Image className="product-image-alternate" src={product.editorialImage} alt="" fill sizes="(max-width: 699px) 100vw, (max-width: 1200px) 50vw, 25vw" placeholder="blur" blurDataURL={PRODUCT_BLUR_DATA_URL} /></motion.button><button className="quick-add" type="button" aria-label={`Add ${product.name} to cart`} onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>+</button></div>
-					<div className="product-card-copy"><span className="product-category">{product.category}</span><h3>{product.name}</h3><p className="product-short-description">{product.desc}</p><strong className="product-price">₹{product.price.toLocaleString("en-IN")}</strong><div className="product-card-actions"><button className="product-add-button product-add-button-secondary" type="button" onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>{quantity ? `Add · ${quantity} in bag` : "Add to cart"}</button><button className="product-buy-button" type="button" onClick={() => buyProductNow(product.id)} disabled={quantity >= STOCK_LIMIT}>Buy now</button></div><button className="view-details" type="button" onClick={() => { setDetailImageZoomed(false); setSelectedProduct(product); }}>View details <span aria-hidden="true">↗</span></button></div>
+					<div className="product-card-copy"><span className="product-category">{product.category}</span><h3>{product.name}</h3><p className="product-short-description">{product.desc}</p><strong className="product-price">₹{product.price.toLocaleString("en-IN")}</strong><div className="product-card-actions"><button className="product-add-button product-add-button-secondary" type="button" onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>{quantity ? `Add · ${quantity} in bag` : "Add to cart"}</button><button className="product-buy-button" type="button" onClick={() => buyProductNow(product.id)} disabled={quantity >= STOCK_LIMIT}>Buy now</button></div><a className="product-whatsapp" href={whatsappOrderLink(product)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a><button className="view-details" type="button" onClick={() => { setDetailImageZoomed(false); setSelectedProduct(product); }}>View details <span aria-hidden="true">↗</span></button></div>
 				</motion.article>; })}</div>
 				{visibleProducts.length === 0 && <p className="empty-filter-result">No pieces match these filters.</p>}
 			<section className="suggestions-section" data-reveal>
@@ -352,15 +381,15 @@ export default function StorePage() {
 					<article><h3>14-day return, replacement or refund</h3><p>No questions asked. Contact us within 14 days of delivery to request a return and choose a replacement or refund.</p></article>
 					<article><h3>Simple jewellery care</h3><p>Keep pieces away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p></article>
 				</div>
-			</section></div>
+			</section>
+			<StyleFinder products={PRODUCTS} whatsappNumber={WHATSAPP_NUMBER} onAdd={addToCart} />
+			<LeadCapture whatsappNumber={WHATSAPP_NUMBER} /></div>
 			{cartItemCount > 0 && renderCheckoutPanel("checkout")}
 		</main>
-		<a className="store-whatsapp" href="https://wa.me/919279566257" target="_blank" rel="noopener noreferrer" style={{ position: "fixed", bottom: 30, right: 30, fontSize: 30 }}>
-			💬
-		</a>
+		<a className="store-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery")}`} target="_blank" rel="noopener noreferrer" aria-label="Chat with Trendy Jewellery on WhatsApp">WhatsApp us</a>
 		{cartFeedback && <div className="cart-feedback" key={cartFeedback.key} role="status"><img src={PRODUCTS.find(product => product.id === cartFeedback.id)?.image} alt="" /><div><small>Cart update</small><span>{cartFeedback.message}</span></div><b aria-hidden="true">🛍</b></div>}
 		{cartItemCount > 0 && !mobileCheckoutOpen && <DrawerTrigger asChild><button className="quick-checkout-shortcut" type="button"><span>{cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹{total.toLocaleString("en-IN")}</span><strong>Review cart &amp; checkout</strong></button></DrawerTrigger>}
-		{selectedProduct && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="product-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}>×</button><button className={`detail-image-button${detailImageZoomed ? " is-zoomed" : ""}`} type="button" aria-label={detailImageZoomed ? "Zoom out of product image" : "Zoom in on product image"} aria-pressed={detailImageZoomed} onClick={() => setDetailImageZoomed(value => !value)}><img className="detail-image" src={selectedProduct.image} alt={selectedProduct.name} /><span>{detailImageZoomed ? "Tap to zoom out" : "Tap image to zoom"}</span></button><div className="detail-content"><span className="product-category">{selectedProduct.category} · {selectedProduct.finish}</span><h2 id="detail-title">{selectedProduct.name}</h2><p className="detail-description">{selectedProduct.desc}</p><div className="product-details">{selectedProduct.specifications ? selectedProduct.specifications.map(specification => <p key={specification.label}><strong>{specification.label}</strong>{specification.value}</p>) : <><p><strong>How to wear</strong>{selectedProduct.use}</p><p><strong>Wear frequency</strong>{selectedProduct.wear}</p><p><strong>Finish &amp; detail</strong>{selectedProduct.quality}</p></>}<p><strong>Care</strong>Keep away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p></div><div className="detail-purchase"><strong>₹{selectedProduct.price.toLocaleString("en-IN")}</strong><button className="product-add-button" type="button" onClick={() => addToCart(selectedProduct.id)} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Add to bag</button></div></div></section></div>}
+		{selectedProduct && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="product-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}>×</button><button className={`detail-image-button${detailImageZoomed ? " is-zoomed" : ""}`} type="button" aria-label={detailImageZoomed ? "Zoom out of product image" : "Zoom in on product image"} aria-pressed={detailImageZoomed} onClick={() => setDetailImageZoomed(value => !value)}><img className="detail-image" src={selectedProduct.image} alt={selectedProduct.name} /><span>{detailImageZoomed ? "Tap to zoom out" : "Tap image to zoom"}</span></button><div className="detail-content"><span className="product-category">{selectedProduct.category} · {selectedProduct.finish}</span><h2 id="detail-title">{selectedProduct.name}</h2><p className="detail-description">{selectedProduct.desc}</p><div className="product-details">{selectedProduct.specifications ? selectedProduct.specifications.map(specification => <p key={specification.label}><strong>{specification.label}</strong>{specification.value}</p>) : <><p><strong>How to wear</strong>{selectedProduct.use}</p><p><strong>Wear frequency</strong>{selectedProduct.wear}</p><p><strong>Finish &amp; detail</strong>{selectedProduct.quality}</p></>}<p><strong>Care</strong>Keep away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p></div><div className="detail-purchase"><strong>₹{selectedProduct.price.toLocaleString("en-IN")}</strong><button className="product-add-button" type="button" onClick={() => addToCart(selectedProduct.id)} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Add to bag</button></div><a className="product-whatsapp detail-whatsapp" href={whatsappOrderLink(selectedProduct)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a></div></section></div>}
 		<nav className="mobile-bottom-nav" aria-label="Primary navigation"><Link href="/#top"><span aria-hidden="true">⌂</span>Home</Link><a href="#collection"><span aria-hidden="true">▦</span>Shop</a><button type="button" onClick={scrollToPayment}><span className="mobile-cart-icon" aria-hidden="true">♧{cartItemCount > 0 && <b>{cartItemCount}</b>}</span>Cart</button><Link href={session ? "/dashboard" : "/login"}><span aria-hidden="true">◉</span>Account</Link></nav>
 		{shippingPrompt && <div className="shipping-prompt" role="alert"><div><strong>Almost ready</strong><span>{shippingPrompt}</span></div><button type="button" aria-label="Dismiss message" onClick={dismissPrompt}>Dismiss</button></div>}
 	</div><DrawerContent className="mobile-checkout-drawer"><DrawerHeader><DrawerTitle>Secure checkout</DrawerTitle></DrawerHeader>{cartItemCount > 0 && renderCheckoutPanel()}</DrawerContent></Drawer>;

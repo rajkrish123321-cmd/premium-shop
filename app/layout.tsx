@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Yeseva_One } from "next/font/google";
 import "./globals.css";
 import AdminOverlay from "@/components/AdminOverlay";
 import { Providers } from "@/components/providers";
@@ -11,6 +11,12 @@ const GTM_ID = "GTM-K6RQ2JWM";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const displayFont = Yeseva_One({
+  variable: "--font-display",
+  weight: "400",
   subsets: ["latin"],
 });
 
@@ -30,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${displayFont.variable} h-full antialiased`}
     >
       <head>
         {/* Google Tag Manager (Google Ads conversion tracking) */}
