@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site-url";
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { Resend } from "resend";
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
     const token = crypto.randomBytes(32).toString("hex");
     const found = await createPasswordResetToken(email, crypto.createHash("sha256").update(token).digest("hex"), new Date(Date.now() + 60 * 60 * 1000));
     if (found) {
-      const resetUrl = `${new URL(request.url).origin}/reset-password?token=${token}`;
+      const resetUrl = `${siteUrl(request)}/reset-password?token=${token}`;
       await new Resend(process.env.RESEND_API_KEY).emails.send({ from: process.env.RESEND_FROM_EMAIL, to: email, subject: "Reset your Trendy Jewellery password", html: `<p>Reset your password within one hour:</p><p><a href="${resetUrl}">Choose a new password</a></p>` });
     }
     return NextResponse.json({ success: true, message: "If an account exists for that email, reset instructions have been sent." });
