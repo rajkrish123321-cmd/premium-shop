@@ -26,10 +26,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://trendyjewellery.in"),
+  metadataBase: new URL("https://www.trendyjewellery.in"),
   title: "Trendy Jewellery | Fashion Jewellery Delivered Across India",
   description:
     "Shop hand-finished oxidised, kundan and stone fashion jewellery with secure payments and delivery across India.",
+  applicationName: "Trendy Jewellery",
+  openGraph: {
+    type: "website",
+    url: "https://www.trendyjewellery.in",
+    siteName: "Trendy Jewellery",
+    title: "Trendy Jewellery | Fashion Jewellery Delivered Across India",
+    description: "Hand-finished oxidised, kundan and stone jewellery from Chas, Bokaro. Free delivery across India, 14-day returns.",
+    locale: "en_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Trendy Jewellery",
+    description: "Hand-finished oxidised, kundan and stone jewellery. Free delivery across India.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
