@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -17,6 +17,8 @@ type Receipt = {
 
 function SuccessContent() {
 	const searchParams = useSearchParams();
+	const router = useRouter();
+	const [redirectIn, setRedirectIn] = useState<number | null>(null);
 	const orderId = searchParams.get("order_id") || "";
 	const [paymentStatus, setPaymentStatus] = useState<"checking" | "pending" | "paid" | "failed" | "error">("checking");
 	const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -69,6 +71,21 @@ function SuccessContent() {
 		}
 	}, [paymentStatus]);
 
+	// After a confirmed payment: show the receipt, then return to the shop after a visible countdown the customer can stop.
+	useEffect(() => {
+		if (paymentStatus !== "paid" || !receipt) return;
+		setRedirectIn(15);
+	}, [paymentStatus, receipt]);
+	useEffect(() => {
+		if (redirectIn === null) return;
+		if (redirectIn <= 0) {
+			router.push("/");
+			return;
+		}
+		const timer = setTimeout(() => setRedirectIn(value => (value === null ? null : value - 1)), 1000);
+		return () => clearTimeout(timer);
+	}, [redirectIn, router]);
+
 	const visiblePaymentStatus = orderId ? paymentStatus : "error";
 	const visibleErrorMessage = orderId ? errorMessage : "No order reference was provided. Check your order history or contact the store.";
 
@@ -87,7 +104,8 @@ function SuccessContent() {
 			<div className="receipt-details"><div><span>Paid to</span><strong>Trendy Jewellery</strong></div><div><span>Date</span><strong>{new Date(receipt.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</strong></div><div><span>Payment</span><strong>PhonePe · Confirmed</strong></div></div>
 			<div className="receipt-items"><h2>Order receipt</h2>{receipt.items.map(item => <div className="receipt-item" key={item.id}><Image src={item.image} alt={item.name} width={52} height={52} /><span>{item.name}<small>₹{item.unitPrice.toLocaleString("en-IN")} × {item.quantity}</small></span><strong>₹{item.lineTotal.toLocaleString("en-IN")}</strong></div>)}<div className="receipt-total"><span>Total paid</span><strong>₹{receipt.amount.toLocaleString("en-IN")}</strong></div></div>
 			<p className={`receipt-status ${receiptStatus === "sent" || receiptStatus === "already_sent" ? "receipt-status-sent" : "receipt-status-pending"}`}>{emailMessage}</p>
-			<div className="receipt-actions"><button className="success-button" type="button" onClick={() => window.print()}>Print receipt</button><Link className="success-button success-button-light" href="/">Continue shopping</Link></div>
+			<div className="receipt-actions"><button className="success-button" type="button" onClick={() => { setRedirectIn(null); window.print(); }}>Print receipt</button><Link className="success-button success-button-light" href="/">Continue shopping</Link></div>
+			{redirectIn !== null && <div className="success-countdown" role="status"><span>Taking you back to the shop in {redirectIn}s</span><button type="button" onClick={() => setRedirectIn(null)}>Stay here</button><div className="success-countdown-bar" aria-hidden="true"><i style={{ width: `${((15 - redirectIn) / 15) * 100}%` }} /></div></div>}
 			<p className="redirect-copy">Questions? <a href="https://wa.me/919279566257" target="_blank" rel="noopener noreferrer">Chat with us on WhatsApp</a> with your order ID.</p>
 		</motion.section></main>;
 	}

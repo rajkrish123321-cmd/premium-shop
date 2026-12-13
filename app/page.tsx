@@ -50,7 +50,9 @@ const PRICE_OPTIONS = [
 	{ label: "Under ₹350", max: 350 },
 	{ label: "Under ₹700", max: 700 },
 ];
-const BESTSELLER_IDS = [4, 1, 3];
+const OUR_PICK_IDS = [4, 1, 3];
+// "Complete the look": a piece that pairs well with each product (shown, never added automatically).
+const PAIRS_WITH: Record<number, number> = { 1: 4, 2: 1, 3: 4, 4: 3, 5: 6, 6: 5 };
 const PRODUCT_FINISHES = ["All finishes", "Oxidised", "Kundan", "Stone"];
 const STOCK_LIMIT = 30;
 const CART_STORAGE_KEY = "trendy-jewellery-cart-v1";
@@ -399,6 +401,7 @@ export default function StorePage() {
 				</div>
 				<strong className="ck-line">₹{(item.price * qty).toLocaleString("en-IN")}</strong>
 			</div>; }) : <p className="ck-empty">Your bag is empty. Add a piece to begin.</p>}</div>
+			{(() => { const ids = Object.keys(cart).map(Number); const suggestion = ids.map(itemId => PAIRS_WITH[itemId]).find(pairId => pairId && !cart[pairId]); const pair = PRODUCTS.find(item => item.id === suggestion); if (!pair) return null; return <div className="ck-suggest"><img src={pair.image} alt="" /><div><small>Pairs well with your bag</small><strong>{pair.name}</strong></div><button type="button" onClick={() => addToCart(pair.id)}>+ Add ₹{pair.price.toLocaleString("en-IN")}</button></div>; })()}
 		</section>
 		<section className="ck-block shipping-fields" aria-labelledby={`${id || "drawer"}-details`}>
 			<h3 id={`${id || "drawer"}-details`}>Delivery details</h3>
@@ -436,12 +439,12 @@ export default function StorePage() {
 			<button className="tj-card-media" type="button" aria-label={`View details for ${product.name}`} onClick={openDetail}>
 				<Image className="tj-card-img" src={product.image} alt={product.name} fill sizes="(max-width: 699px) 50vw, (max-width: 1100px) 33vw, 25vw" placeholder="blur" blurDataURL={PRODUCT_BLUR_DATA_URL} />
 				<Image className="tj-card-img tj-card-img-alt" src={product.editorialImage} alt="" fill sizes="(max-width: 699px) 50vw, (max-width: 1100px) 33vw, 25vw" placeholder="blur" blurDataURL={PRODUCT_BLUR_DATA_URL} />
-				{BESTSELLER_IDS.includes(product.id) && <span className="tj-badge">Bestseller</span>}
+				{OUR_PICK_IDS.includes(product.id) && <span className="tj-badge">Our pick</span>}
 			</button>
 			<div className="tj-card-body">
 				<span className="tj-card-cat">{product.finish} · {product.category}</span>
 				<h3><button type="button" onClick={openDetail}>{product.name}</button></h3>
-				<p className="tj-price">₹{product.price.toLocaleString("en-IN")}</p>
+				<p className="tj-price">₹{product.price.toLocaleString("en-IN")} <span className="tj-price-note">Free delivery</span></p>
 				<div className="tj-card-actions">
 					<button className="tj-btn tj-btn-dark" type="button" onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>{quantity ? `In bag · ${quantity}` : "Add to bag"}</button>
 					<a className="tj-btn-icon tj-wa" href={whatsappOrderLink(product)} target="_blank" rel="noopener noreferrer" aria-label={`Order ${product.name} on WhatsApp`}>{waIcon}</a>
@@ -557,13 +560,15 @@ export default function StorePage() {
 			<div className="detail-content">
 				<span className="tj-card-cat">{selectedProduct.finish} · {selectedProduct.category}</span>
 				<h2 id="detail-title">{selectedProduct.name}</h2>
-				<p className="tj-price tj-price-lg">₹{selectedProduct.price.toLocaleString("en-IN")} <small>incl. delivery · 3% IGST at checkout</small></p>
+				<p className="tj-price tj-price-lg">₹{selectedProduct.price.toLocaleString("en-IN")}</p>
+				<ul className="tj-perks"><li>Free delivery across India</li><li>14-day easy returns</li><li>Pay by UPI, card or net banking</li></ul>
 				<p className="detail-description">{selectedProduct.desc}</p>
 				<div className="tj-detail-actions">
 					<button className="tj-btn tj-btn-dark tj-btn-lg" type="button" onClick={() => addToCart(selectedProduct.id)} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Add to bag</button>
 					<button className="tj-btn tj-btn-light tj-btn-lg" type="button" onClick={() => { setSelectedProduct(null); buyProductNow(selectedProduct.id); }} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Buy now</button>
 					<a className="tj-btn tj-btn-wa tj-btn-lg tj-span-2" href={whatsappOrderLink(selectedProduct)} target="_blank" rel="noopener noreferrer">{waIcon} Order on WhatsApp</a>
 				</div>
+				{(() => { const pair = PRODUCTS.find(item => item.id === PAIRS_WITH[selectedProduct.id]); if (!pair) return null; const inBag = (cart[pair.id] || 0) > 0; return <div className="tj-pair"><img src={pair.image} alt="" /><div><small>Complete the look</small><strong>{pair.name}</strong><span>₹{pair.price.toLocaleString("en-IN")}</span></div><button type="button" className="tj-btn tj-btn-light" onClick={() => addToCart(pair.id)} disabled={inBag}>{inBag ? "In bag" : "Add"}</button></div>; })()}
 				<div className="product-details">{selectedProduct.specifications ? selectedProduct.specifications.map(specification => <p key={specification.label}><strong>{specification.label}</strong>{specification.value}</p>) : <><p><strong>How to wear</strong>{selectedProduct.use}</p><p><strong>Wear</strong>{selectedProduct.wear}</p><p><strong>Finish &amp; detail</strong>{selectedProduct.quality}</p></>}<p><strong>Care</strong>Keep away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p><p><strong>Returns</strong>14-day return, replacement or refund.</p></div>
 			</div>
 		</section></div>}
