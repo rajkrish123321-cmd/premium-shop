@@ -135,6 +135,9 @@ export default function StorePage() {
 		window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextCart));
 		cartSubscribers.forEach(listener => listener());
 	};
+	const [showErrors, setShowErrors] = useState(false);
+	const [touched, setTouched] = useState<Record<string, boolean>>({});
+	const [pinPlace, setPinPlace] = useState("");
 	const [phone, setPhone] = useState("");
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
@@ -271,6 +274,28 @@ export default function StorePage() {
 		router.push(session ? "/dashboard" : "/login");
 	};
 
+	// Show the town for a valid pincode (India Post). Best effort: silently skipped if unavailable.
+	useEffect(() => {
+		if (!/^[1-9]\d{5}$/.test(pincode)) {
+			setPinPlace("");
+			return;
+		}
+		const controller = new AbortController();
+		const timer = window.setTimeout(() => controller.abort(), 4000);
+		fetch(`https://api.postalpincode.in/pincode/${pincode}`, { signal: controller.signal })
+			.then(response => response.json())
+			.then((result: Array<{ Status?: string; PostOffice?: Array<{ District?: string; State?: string }> }>) => {
+				const office = result?.[0]?.Status === "Success" ? result[0].PostOffice?.[0] : undefined;
+				setPinPlace(office?.District && office?.State ? `${office.District}, ${office.State}` : "");
+			})
+			.catch(() => setPinPlace(""))
+			.finally(() => window.clearTimeout(timer));
+		return () => {
+			controller.abort();
+			window.clearTimeout(timer);
+		};
+	}, [pincode]);
+
 	const showPrompt = (message: string) => {
 		setShippingPrompt(message);
 		if (promptTimer.current) window.clearTimeout(promptTimer.current);
@@ -345,15 +370,45 @@ export default function StorePage() {
 	}, 0);
 	const igst = Math.round(subtotal * 0.03);
 	const total = subtotal + igst;
+	const phoneDigits = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+	const fieldErrors: Record<string, string> = {};
+	if (name.trim().length < 2) fieldErrors.name = "Enter your full name";
+	if (!/^[6-9]\d{9}$/.test(phoneDigits)) fieldErrors.phone = "Enter a 10-digit mobile number";
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) fieldErrors.email = "Enter an email like name@gmail.com";
+	if (address.trim().length < 10) fieldErrors.address = "Add house no., street, area and city";
+	if (!/^[1-9]\d{5}$/.test(pincode)) fieldErrors.pincode = "Enter your 6-digit pincode";
+	const detailsDone = Object.keys(fieldErrors).length === 0;
+	const fieldState = (key: string, filled: boolean) => {
+		const shown = showErrors || touched[key];
+		if (fieldErrors[key] && shown) return "is-invalid";
+		if (!fieldErrors[key] && filled) return "is-valid";
+		return "";
+	};
+	const touch = (key: string) => setTouched(previous => (previous[key] ? previous : { ...previous, [key]: true }));
+	const missingCount = Object.keys(fieldErrors).length;
+
 	const createPendingPhonePeOrder = async (): Promise<{ orderId: string; paymentUrl: string } | null> => {
 		if (!Object.keys(cart).length) {
 			showPrompt("Add a piece to your cart before checkout.");
 			return null;
 		}
-		const missingField = !name.trim() ? "full name" : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "a valid email for your receipt" : !/^\d{10,}$/.test(phone.replace(/\D/g, "")) ? "a valid mobile number" : !address.trim() || address.trim().length < 5 ? "a complete shipping address" : !/^\d{6}$/.test(pincode) ? "a 6-digit pincode" : "";
-		if (missingField) {
-			showPrompt(`Please enter ${missingField} to continue securely.`);
-			Array.from(document.querySelectorAll<HTMLElement>(".shipping-fields")).find(element => element.offsetParent !== null)?.scrollIntoView({ behavior: "smooth", block: "center" });
+		if (Object.keys(fieldErrors).length) {
+			setShowErrors(true);
+			dismissPrompt();
+			// Bring the first field that needs attention into view and put the cursor in it.
+			window.setTimeout(() => {
+				const form = Array.from(document.querySelectorAll<HTMLElement>(".shipping-fields")).find(element => element.offsetParent !== null);
+				const first = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+				if (first) {
+					first.scrollIntoView({ behavior: "smooth", block: "center" });
+					first.focus({ preventScroll: true });
+				}
+			}, 60);
+			try {
+				navigator.vibrate?.([10, 40, 10]);
+			} catch {
+				/* vibration not supported */
+			}
 			return null;
 		}
 		dismissPrompt();
@@ -381,9 +436,6 @@ export default function StorePage() {
 			throw new Error(error instanceof Error ? error.message : "Unable to start payment.");
 		}
 	};
-	const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-	const phoneValid = /^\d{10,}$/.test(phone.replace(/\D/g, ""));
-	const detailsDone = Boolean(name.trim()) && emailValid && phoneValid && address.trim().length >= 5 && /^\d{6}$/.test(pincode);
 	const renderCheckoutPanel = (id?: string) => <aside className="checkout-panel ck" id={id}>
 		<ol className="ck-steps" aria-label="Checkout steps">
 			<li className="is-done"><span>1</span>Bag</li>
@@ -405,15 +457,30 @@ export default function StorePage() {
 		</section>
 		<section className="ck-block shipping-fields" aria-labelledby={`${id || "drawer"}-details`}>
 			<h3 id={`${id || "drawer"}-details`}>Delivery details</h3>
-			<label className="ck-field"><span>Full name</span><input value={name} onChange={event => setName(event.target.value)} autoComplete="name" required /></label>
-			<label className="ck-field"><span>Mobile number</span><input type="tel" inputMode="numeric" value={phone} onChange={event => setPhone(event.target.value.replace(/[^\d+ ]/g, "").slice(0, 14))} autoComplete="tel" placeholder="10-digit mobile" required /></label>
-			<label className="ck-field"><span>Email <em>for your receipt</em></span><input type="email" inputMode="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required /></label>
-			<label className="ck-field"><span>Full address</span><textarea value={address} onChange={event => setAddress(event.target.value)} autoComplete="street-address" placeholder="House no., street, area, city" rows={3} required /></label>
+			{showErrors && missingCount > 0 && <p className="ck-form-alert" role="alert">Almost there: {missingCount === 1 ? "1 detail needs" : `${missingCount} details need`} attention below.</p>}
+			{([
+				{ key: "name", label: "Full name", value: name, set: (value: string) => setName(value), props: { autoComplete: "name" } },
+				{ key: "phone", label: "Mobile number", value: phone, set: (value: string) => setPhone(value.replace(/[^\d+ ]/g, "").slice(0, 14)), props: { type: "tel", inputMode: "numeric" as const, autoComplete: "tel", placeholder: "10-digit mobile" } },
+				{ key: "email", label: "Email", hint: "for your receipt", value: email, set: (value: string) => setEmail(value.trim()), props: { type: "email", inputMode: "email" as const, autoComplete: "email", placeholder: "name@gmail.com" } },
+			]).map(field => { const fieldId = `${id || "sheet"}-${field.key}`; const state = fieldState(field.key, field.value.trim().length > 0); return <div className={`ck-field ${state}`} key={field.key}>
+				<label htmlFor={fieldId}>{field.label}{field.hint && <em> {field.hint}</em>}</label>
+				<div className="ck-input"><input id={fieldId} value={field.value} onChange={event => field.set(event.target.value)} onBlur={() => touch(field.key)} aria-invalid={state === "is-invalid"} aria-describedby={`${fieldId}-msg`} required {...field.props} />{state === "is-valid" && <span className="ck-tick" aria-hidden="true">✓</span>}</div>
+				{state === "is-invalid" && <small className="ck-msg" id={`${fieldId}-msg`}>{fieldErrors[field.key]}</small>}
+			</div>; })}
+			{(() => { const fieldId = `${id || "sheet"}-address`; const state = fieldState("address", address.trim().length > 0); return <div className={`ck-field ${state}`}>
+				<label htmlFor={fieldId}>Full address</label>
+				<div className="ck-input"><textarea id={fieldId} value={address} onChange={event => setAddress(event.target.value)} onBlur={() => touch("address")} autoComplete="street-address" placeholder="House no., street, area, city" rows={3} aria-invalid={state === "is-invalid"} aria-describedby={`${fieldId}-msg`} required /></div>
+				{state === "is-invalid" && <small className="ck-msg" id={`${fieldId}-msg`}>{fieldErrors.address}</small>}
+			</div>; })()}
 			<div className="ck-row">
-				<label className="ck-field"><span>Pincode</span><input inputMode="numeric" value={pincode} onChange={event => setPincode(event.target.value.replace(/\D/g, "").slice(0, 6))} autoComplete="postal-code" required /></label>
-				<label className="ck-field"><span>Landmark <em>optional</em></span><input value={landmark} onChange={event => setLandmark(event.target.value)} /></label>
+				{(() => { const fieldId = `${id || "sheet"}-pincode`; const state = fieldState("pincode", pincode.length > 0); return <div className={`ck-field ${state}`}>
+					<label htmlFor={fieldId}>Pincode</label>
+					<div className="ck-input"><input id={fieldId} inputMode="numeric" value={pincode} onChange={event => setPincode(event.target.value.replace(/\D/g, "").slice(0, 6))} onBlur={() => touch("pincode")} autoComplete="postal-code" placeholder="827013" aria-invalid={state === "is-invalid"} aria-describedby={`${fieldId}-msg`} required />{state === "is-valid" && <span className="ck-tick" aria-hidden="true">✓</span>}</div>
+					{state === "is-invalid" ? <small className="ck-msg" id={`${fieldId}-msg`}>{fieldErrors.pincode}</small> : pinPlace ? <small className="ck-place" id={`${fieldId}-msg`}>{pinPlace}</small> : null}
+				</div>; })()}
+				<div className="ck-field"><label htmlFor={`${id || "sheet"}-landmark`}>Landmark <em>optional</em></label><div className="ck-input"><input id={`${id || "sheet"}-landmark`} value={landmark} onChange={event => setLandmark(event.target.value)} placeholder="Near…" /></div></div>
 			</div>
-			<label className="ck-field"><span>Alternate mobile <em>optional</em></span><input type="tel" inputMode="numeric" value={altPhone} onChange={event => setAltPhone(event.target.value)} /></label>
+			<div className="ck-field"><label htmlFor={`${id || "sheet"}-alt`}>Alternate mobile <em>optional</em></label><div className="ck-input"><input id={`${id || "sheet"}-alt`} type="tel" inputMode="numeric" value={altPhone} onChange={event => setAltPhone(event.target.value)} /></div></div>
 		</section>
 		<section className="ck-block" aria-labelledby={`${id || "drawer"}-pay`}>
 			<h3 id={`${id || "drawer"}-pay`}>Payment</h3>
@@ -425,6 +492,7 @@ export default function StorePage() {
 			</div>
 		</section>
 		<div className="ck-pay">
+			{!detailsDone && <p className="ck-pay-hint">{missingCount} delivery detail{missingCount === 1 ? "" : "s"} left · tap Pay and we&apos;ll show you which</p>}
 			<UPICheckoutButton amount={total} onPaymentInitiated={createPendingPhonePeOrder} />
 			<p className="ck-trust"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Secure payment on PhonePe: UPI, cards, net banking or wallet. Your order is confirmed after payment.</p>
 		</div>
