@@ -6,7 +6,7 @@ import { AuthExperience } from "./auth-experience";
 
 export default function LoginPage() {
 	return (
-		<Suspense fallback={<main className="auth-page"><section className="auth-card"><p>Loading...</p></section></main>}>
+		<Suspense fallback={<main className="au"><section className="au-panel"><div className="au-card"><p className="au-intro">Loading...</p></div></section></main>}>
 			<LoginMode />
 		</Suspense>
 	);

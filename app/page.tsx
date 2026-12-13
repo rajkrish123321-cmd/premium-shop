@@ -135,7 +135,6 @@ export default function StorePage() {
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [detailImageZoomed, setDetailImageZoomed] = useState(false);
 	const [mobileCheckoutOpen, setMobileCheckoutOpen] = useState(false);
-	const [fullCartCheckoutLoading, setFullCartCheckoutLoading] = useState(false);
 	const promptTimer = useRef<number | null>(null);
 	const feedbackTimer = useRef<number | null>(null);
 	const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Guest";
@@ -250,10 +249,6 @@ export default function StorePage() {
 		if (checkout) checkout.scrollIntoView({ behavior: "smooth", block: "start" });
 		else showPrompt("Your cart is empty. Add a piece to begin checkout.");
 	};
-	const buyCartItem = (id: number) => {
-		if (!cart[id]) return;
-		scrollToPayment();
-	};
 	const subtotal = Object.entries(cart).reduce((acc, [id, qty]) => {
 		const product = PRODUCTS.find(p => p.id === Number(id));
 		return acc + (product ? product.price * qty : 0);
@@ -268,7 +263,7 @@ export default function StorePage() {
 		const missingField = !name.trim() ? "full name" : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "a valid email for your receipt" : !/^\d{10,}$/.test(phone.replace(/\D/g, "")) ? "a valid mobile number" : !address.trim() || address.trim().length < 5 ? "a complete shipping address" : !/^\d{6}$/.test(pincode) ? "a 6-digit pincode" : "";
 		if (missingField) {
 			showPrompt(`Please enter ${missingField} to continue securely.`);
-			document.querySelector(".shipping-fields")?.scrollIntoView({ behavior: "smooth", block: "center" });
+			Array.from(document.querySelectorAll<HTMLElement>(".shipping-fields")).find(element => element.offsetParent !== null)?.scrollIntoView({ behavior: "smooth", block: "center" });
 			return null;
 		}
 		dismissPrompt();
@@ -296,58 +291,53 @@ export default function StorePage() {
 			throw new Error(error instanceof Error ? error.message : "Unable to start payment.");
 		}
 	};
-	const handleFullCartCheckout = async () => {
-		if (fullCartCheckoutLoading || !cartItemCount) return;
-		setFullCartCheckoutLoading(true);
-		try {
-			const request = await createPendingPhonePeOrder();
-			if (request) window.location.assign(request.paymentUrl);
-		} catch (error) {
-			showPrompt(error instanceof Error ? error.message : "Unable to start payment. Please try again.");
-		} finally {
-			setFullCartCheckoutLoading(false);
-		}
-	};
-	const renderCheckoutPanel = (id?: string) => <aside className="checkout-panel" id={id}>
-		<h3>Your Cart <span className="cart-panel-count">{cartItemCount} item{cartItemCount === 1 ? "" : "s"}</span></h3>
-		<div className="cart-items">{Object.entries(cart).length ? Object.entries(cart).map(([itemId, qty]) => { const item = PRODUCTS.find(product => product.id === Number(itemId))!; return <div className="cart-item" key={itemId}>
-			<img src={item.image} alt={item.name} />
-			<div className="cart-item-info">
-				<strong>{item.name}</strong>
-				<small>{item.desc}</small>
-				<span>₹{item.price.toLocaleString("en-IN")} each</span>
-				<div className="cart-item-actions">
-					<button className="quantity-button" onClick={() => updateQuantity(item.id, -1)}>-</button>
-					<b>{qty}</b>
-					<button className="quantity-button" onClick={() => addToCart(item.id)} disabled={qty >= STOCK_LIMIT}>+</button>
-					<strong>₹{(item.price * qty).toLocaleString("en-IN")}</strong>
-					<button className="cart-buy-item" onClick={() => buyCartItem(item.id)}>Buy this item</button>
+	const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+	const phoneValid = /^\d{10,}$/.test(phone.replace(/\D/g, ""));
+	const detailsDone = Boolean(name.trim()) && emailValid && phoneValid && address.trim().length >= 5 && /^\d{6}$/.test(pincode);
+	const renderCheckoutPanel = (id?: string) => <aside className="checkout-panel ck" id={id}>
+		<ol className="ck-steps" aria-label="Checkout steps">
+			<li className="is-done"><span>1</span>Bag</li>
+			<li className={detailsDone ? "is-done" : "is-current"}><span>2</span>Details</li>
+			<li className={detailsDone ? "is-current" : ""}><span>3</span>Pay</li>
+		</ol>
+		<section className="ck-block" aria-labelledby={`${id || "drawer"}-bag`}>
+			<div className="ck-block-head"><h3 id={`${id || "drawer"}-bag`}>Your bag <small>{cartItemCount} item{cartItemCount === 1 ? "" : "s"}</small></h3>{cartItemCount > 0 && <button type="button" className="ck-link" onClick={clearCart}>Clear bag</button>}</div>
+			<div className="ck-items">{Object.entries(cart).length ? Object.entries(cart).map(([itemId, qty]) => { const item = PRODUCTS.find(product => product.id === Number(itemId)); if (!item) return null; return <div className="ck-item" key={itemId}>
+				<img src={item.image} alt="" />
+				<div className="ck-item-info">
+					<strong>{item.name}</strong>
+					<span>₹{item.price.toLocaleString("en-IN")} each</span>
+					<div className="ck-qty"><button type="button" aria-label={`Remove one ${item.name}`} onClick={() => updateQuantity(item.id, -1)}>−</button><b aria-live="polite">{qty}</b><button type="button" aria-label={`Add one ${item.name}`} onClick={() => addToCart(item.id)} disabled={qty >= STOCK_LIMIT}>+</button></div>
 				</div>
+				<strong className="ck-line">₹{(item.price * qty).toLocaleString("en-IN")}</strong>
+			</div>; }) : <p className="ck-empty">Your bag is empty. Add a piece to begin.</p>}</div>
+		</section>
+		<section className="ck-block shipping-fields" aria-labelledby={`${id || "drawer"}-details`}>
+			<h3 id={`${id || "drawer"}-details`}>Delivery details</h3>
+			<label className="ck-field"><span>Full name</span><input value={name} onChange={event => setName(event.target.value)} autoComplete="name" required /></label>
+			<label className="ck-field"><span>Mobile number</span><input type="tel" inputMode="numeric" value={phone} onChange={event => setPhone(event.target.value.replace(/[^\d+ ]/g, "").slice(0, 14))} autoComplete="tel" placeholder="10-digit mobile" required /></label>
+			<label className="ck-field"><span>Email <em>for your receipt</em></span><input type="email" inputMode="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required /></label>
+			<label className="ck-field"><span>Full address</span><textarea value={address} onChange={event => setAddress(event.target.value)} autoComplete="street-address" placeholder="House no., street, area, city" rows={3} required /></label>
+			<div className="ck-row">
+				<label className="ck-field"><span>Pincode</span><input inputMode="numeric" value={pincode} onChange={event => setPincode(event.target.value.replace(/\D/g, "").slice(0, 6))} autoComplete="postal-code" required /></label>
+				<label className="ck-field"><span>Landmark <em>optional</em></span><input value={landmark} onChange={event => setLandmark(event.target.value)} /></label>
 			</div>
-		</div>; }) : <p className="empty-cart">Your cart is empty. Add a piece to begin.</p>}
-		</div>
-		{cartItemCount > 0 && <button className="buy-full-cart" type="button" onClick={handleFullCartCheckout} disabled={fullCartCheckoutLoading || !cartItemCount} aria-busy={fullCartCheckoutLoading}>{fullCartCheckoutLoading ? <><span className="checkout-spinner" aria-hidden="true" /> Preparing secure payment...</> : <>Buy full cart <span>({cartItemCount} items)</span></>}</button>}
-		<div className="shipping-fields">
-			<h3>Secure Checkout & Shipping</h3>
-			<input className="form-input" placeholder="Full Name" value={name} onChange={event => setName(event.target.value)} required />
-			<input className="form-input" type="email" placeholder="Email Address (order receipt)" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required />
-			<input className="form-input" placeholder="Mobile Number" value={phone} onChange={event => setPhone(event.target.value)} required />
-			<input className="form-input" placeholder="Alternate Mobile Number (Optional)" value={altPhone} onChange={event => setAltPhone(event.target.value)} />
-			<textarea className="form-input address-input" placeholder="Detailed Shipping Address" value={address} onChange={event => setAddress(event.target.value)} required />
-			<input className="form-input" placeholder="6-digit Pincode" value={pincode} onChange={event => setPincode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
-			<input className="form-input" placeholder="Nearby Landmark (Optional)" value={landmark} onChange={event => setLandmark(event.target.value)} />
-		</div>
-		<h4>Order Summary</h4>
-		<p className="summary-line">{cartItemCount} item{cartItemCount === 1 ? "" : "s"} selected</p>
-		<hr />
-		<p>Subtotal: ₹{subtotal.toLocaleString("en-IN")}</p>
-		<p>Estimated IGST (3%): ₹{igst.toLocaleString("en-IN")}</p>
-		<strong>Total Amount: ₹{total.toLocaleString("en-IN")}</strong>
-		<br />
-		<div className="gemini-strip payment-gateway">
-			{cartItemCount > 0 && <button type="button" onClick={clearCart} style={{ marginBottom: 12, width: "100%", padding: "10px 12px", border: "1px solid #d8d0c7", background: "#faf7f2", color: "#3c2d23", borderRadius: 8, fontWeight: 700, cursor: "pointer" }}>Clear cart</button>}
+			<label className="ck-field"><span>Alternate mobile <em>optional</em></span><input type="tel" inputMode="numeric" value={altPhone} onChange={event => setAltPhone(event.target.value)} /></label>
+		</section>
+		<section className="ck-block" aria-labelledby={`${id || "drawer"}-pay`}>
+			<h3 id={`${id || "drawer"}-pay`}>Payment</h3>
+			<div className="ck-summary">
+				<p><span>Subtotal ({cartItemCount} item{cartItemCount === 1 ? "" : "s"})</span><span>₹{subtotal.toLocaleString("en-IN")}</span></p>
+				<p><span>Delivery</span><span className="ck-free">Free</span></p>
+				<p><span>IGST (3%)</span><span>₹{igst.toLocaleString("en-IN")}</span></p>
+				<p className="ck-total"><span>Total</span><strong>₹{total.toLocaleString("en-IN")}</strong></p>
+			</div>
+		</section>
+		<div className="ck-pay">
 			<UPICheckoutButton amount={total} onPaymentInitiated={createPendingPhonePeOrder} />
+			<p className="ck-trust"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Secure payment on PhonePe: UPI, cards, net banking or wallet. Your order is confirmed after payment.</p>
 		</div>
+		<ul className="ck-assure"><li>14-day returns</li><li>Purchase certificate</li><li><a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, I need help with my order.")}`} target="_blank" rel="noopener noreferrer">Help on WhatsApp</a></li></ul>
 	</aside>;
 
 	const waIcon = <svg viewBox="0 0 24 24" aria-hidden="true" className="tj-wa-icon"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z" /></svg>;
@@ -372,7 +362,7 @@ export default function StorePage() {
 		</motion.article>;
 	};
 
-	return <Drawer open={mobileCheckoutOpen} onOpenChange={setMobileCheckoutOpen}><div className="storefront tj" id="top">
+	return <Drawer open={mobileCheckoutOpen} onOpenChange={setMobileCheckoutOpen} handleOnly repositionInputs={false}><div className="storefront tj" id="top">
 		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PRODUCT_STRUCTURED_DATA) }} />
 		<div className="tj-announce">Free delivery across India <span aria-hidden="true">·</span> 14-day easy returns<em className="tj-announce-extra"><span aria-hidden="true">·</span> Secure PhonePe payments</em></div>
 		<header className="tj-header">
@@ -491,5 +481,5 @@ export default function StorePage() {
 		</section></div>}
 		<nav className="mobile-bottom-nav tj-bottom-nav" aria-label="Primary navigation"><a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" /></svg>Home</a><a href="#collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></svg>Shop</a><button type="button" onClick={scrollToPayment}><span className="mobile-cart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b>{cartItemCount}</b>}</span>Bag</button><Link href={session ? "/dashboard" : "/login"}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>Account</Link></nav>
 		{shippingPrompt && <div className="shipping-prompt" role="alert"><div><strong>Almost ready</strong><span>{shippingPrompt}</span></div><button type="button" aria-label="Dismiss message" onClick={dismissPrompt}>Dismiss</button></div>}
-	</div><DrawerContent className="mobile-checkout-drawer"><DrawerHeader><DrawerTitle>Secure checkout</DrawerTitle></DrawerHeader>{cartItemCount > 0 && renderCheckoutPanel()}</DrawerContent></Drawer>;
+	</div><DrawerContent className="mobile-checkout-drawer"><DrawerHeader><DrawerTitle>Checkout</DrawerTitle><button type="button" className="ck-close" aria-label="Close checkout" onClick={() => setMobileCheckoutOpen(false)}>×</button></DrawerHeader>{cartItemCount > 0 && renderCheckoutPanel()}</DrawerContent></Drawer>;
 }
