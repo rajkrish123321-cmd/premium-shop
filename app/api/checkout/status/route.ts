@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 
@@ -16,7 +17,7 @@ async function sendOrderEmails(order: NonNullable<Awaited<ReturnType<typeof conf
 	if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) return { customer: "sender_not_configured", admin: "sender_not_configured" };
 	const pricing = getCartPricing(order.cart_items);
 	if (!pricing) return { customer: "failed", admin: "failed" };
-	const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || "https://trendyjewellery.in").replace(/\/$/, "");
+	const baseUrl = SITE_URL;
 	const items = pricing.items.map(item => `<tr><td style="padding:8px;border-bottom:1px solid #eee"><img src="${baseUrl}/item${item.id}.jpg" alt="${escapeHtml(item.name)}" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:4px"></td><td style="padding:8px;border-bottom:1px solid #eee">${escapeHtml(item.name)} × ${item.quantity}</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right">₹${item.lineTotal.toLocaleString("en-IN")}</td></tr>`).join("");
 	const date = new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 	const total = `₹${Number(order.total_amount).toLocaleString("en-IN")}`;

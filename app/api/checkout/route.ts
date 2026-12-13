@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site-url";
 import { NextResponse } from "next/server";
 
 import { createPendingOrder } from "@/lib/neon";
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unable to create a pending order for payment." }, { status: 500 });
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || new URL(request.url).origin;
+    const baseUrl = siteUrl(request);
     const redirectUrl = new URL("/checkout/callback", baseUrl);
     redirectUrl.searchParams.set("orderId", pendingOrder.id);
     const paymentUrl = await createPhonePePayment({
