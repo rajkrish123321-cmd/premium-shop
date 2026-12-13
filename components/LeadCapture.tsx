@@ -79,7 +79,14 @@ export default function LeadCapture({ whatsappNumber }: LeadCaptureProps) {
 		if (readFlag("local", JOINED_KEY) || readFlag("session", POPUP_SEEN_KEY)) return;
 		const open = () => {
 			if (readFlag("local", JOINED_KEY) || readFlag("session", POPUP_SEEN_KEY)) return;
-			if (document.querySelector("dialog[open], .detail-backdrop")) return;
+			// Never interrupt someone who is viewing a product, checking out or has items in the bag.
+			if (document.querySelector("dialog[open], .detail-backdrop, .mobile-checkout-drawer, .checkout-panel")) return;
+			try {
+				const bag = JSON.parse(window.localStorage.getItem("trendy-jewellery-cart-v1") || "{}") as Record<string, number>;
+				if (Object.keys(bag).length) return;
+			} catch {
+				/* ignore unreadable bag */
+			}
 			writeFlag("session", POPUP_SEEN_KEY);
 			setPopupOpen(true);
 		};
