@@ -289,3 +289,49 @@
 @media (prefers-reduced-motion: reduce) {
 	.tj *, .tj *::before, .tj *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ==========================================================================
+   Checkout: drawer (phones) and bag panel (tablet/desktop).
+   The drawer is rendered outside .tj, so its colours are written out here.
+   Tailwind utilities are not generated in this project, so the drawer's
+   position and stacking are set explicitly.
+   ========================================================================== */
+[data-slot="drawer-overlay"] { position: fixed; inset: 0; z-index: 80; background: rgba(20, 10, 8, .45); }
+.mobile-checkout-drawer { position: fixed; right: 0; bottom: 0; left: 0; z-index: 90; display: flex; flex-direction: column; max-height: 92dvh; margin: 0; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); border: 0; border-radius: 22px 22px 0 0; background: #fff; box-shadow: 0 -12px 40px rgba(0, 0, 0, .18); color: #1e1916; font-family: var(--font-geist-sans, "Segoe UI"), Roboto, Arial, sans-serif; overflow-y: auto; overscroll-behavior: contain; }
+.mobile-checkout-drawer::before { display: none; }
+.mobile-checkout-drawer > div:first-child:empty { display: block; flex: none; width: 44px; height: 5px; margin: 10px auto 0; border-radius: 99px; background: #e9dfd4; }
+.mobile-checkout-drawer [data-slot="drawer-header"] { padding: 12px 0 8px; text-align: left; }
+.mobile-checkout-drawer [data-slot="drawer-title"] { margin: 0; color: #1e1916; font: 600 28px/1.1 var(--font-display, Georgia), Georgia, serif; }
+
+.tj .checkout-panel, .mobile-checkout-drawer .checkout-panel { padding: 20px !important; border: 1px solid #e9dfd4; border-radius: 18px; background: #fff; box-shadow: none; color: #1e1916; font-family: var(--font-geist-sans, "Segoe UI"), Roboto, Arial, sans-serif; }
+.mobile-checkout-drawer .checkout-panel { padding: 0 0 8px !important; border: 0; border-radius: 0; }
+.tj .checkout-panel h3, .mobile-checkout-drawer .checkout-panel h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 12px; color: #1e1916; font: 600 22px/1.2 var(--font-display, Georgia), Georgia, serif; }
+.tj .checkout-panel h4, .mobile-checkout-drawer .checkout-panel h4 { margin: 18px 0 6px; font: 600 15px var(--font-geist-sans, Arial), sans-serif; }
+.tj .cart-panel-count, .mobile-checkout-drawer .cart-panel-count { color: #6e625a; font: 500 13px var(--font-geist-sans, Arial), sans-serif; letter-spacing: 0; }
+.tj .cart-items, .mobile-checkout-drawer .cart-items { display: grid; gap: 10px; }
+.tj .cart-item, .mobile-checkout-drawer .cart-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 0 0 12px; border: 0; border-bottom: 1px solid #e9dfd4; background: none; }
+.tj .cart-item img, .mobile-checkout-drawer .cart-item img { width: 72px; height: 90px; border-radius: 10px; object-fit: cover; }
+.tj .cart-item-info strong, .mobile-checkout-drawer .cart-item-info strong { font: 600 16px/1.25 var(--font-display, Georgia), Georgia, serif; }
+.tj .cart-item-info > small, .mobile-checkout-drawer .cart-item-info > small { display: none; }
+.tj .cart-item-info > span, .mobile-checkout-drawer .cart-item-info > span { display: block; margin-top: 2px; color: #6e625a; font-size: 13px; }
+.tj .cart-item-actions, .mobile-checkout-drawer .cart-item-actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.tj .cart-item-actions .quantity-button, .mobile-checkout-drawer .cart-item-actions .quantity-button { display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 1px solid #e9dfd4; border-radius: 50%; background: #fff; color: #1e1916; font-size: 18px; }
+.tj .cart-item-actions > strong, .mobile-checkout-drawer .cart-item-actions > strong { margin-left: auto; font: 600 15px var(--font-geist-sans, Arial), sans-serif; }
+/* One clear way to pay: the PhonePe button under the form. */
+.tj .cart-buy-item, .mobile-checkout-drawer .cart-buy-item, .tj .buy-full-cart, .mobile-checkout-drawer .buy-full-cart { display: none; }
+.tj .shipping-fields, .mobile-checkout-drawer .shipping-fields { display: grid; gap: 10px; margin-top: 16px; }
+.tj .shipping-fields .form-input, .mobile-checkout-drawer .shipping-fields .form-input { width: 100%; min-height: 48px; margin: 0; padding: 12px 14px; border: 1px solid #e9dfd4; border-radius: 12px; background: #fff; color: #1e1916; font: 16px var(--font-geist-sans, Arial), sans-serif; }
+.tj .shipping-fields .address-input, .mobile-checkout-drawer .shipping-fields .address-input { min-height: 88px; }
+.tj .shipping-fields .form-input:focus, .mobile-checkout-drawer .shipping-fields .form-input:focus { border-color: #1e1916; outline: none; }
+.tj .checkout-panel > p, .mobile-checkout-drawer .checkout-panel > p { display: flex; justify-content: space-between; margin: 4px 0; color: #6e625a; font-size: 14px; }
+.tj .checkout-panel > strong, .mobile-checkout-drawer .checkout-panel > strong { display: block; margin-top: 6px; font: 600 18px var(--font-geist-sans, Arial), sans-serif; }
+.tj .checkout-panel hr, .mobile-checkout-drawer .checkout-panel hr { border: 0; border-top: 1px solid #e9dfd4; }
+.tj .gemini-strip, .mobile-checkout-drawer .gemini-strip { margin-top: 14px; padding: 0; border: 0; background: none; animation: none; }
+.tj .gemini-strip > button[type="button"]:not(.upi-checkout-button), .mobile-checkout-drawer .gemini-strip > button[type="button"]:not(.upi-checkout-button) { border-color: #e9dfd4 !important; border-radius: 999px !important; background: #fff !important; color: #6e625a !important; font-weight: 500 !important; }
+.tj .upi-checkout-button, .mobile-checkout-drawer .upi-checkout-button { min-height: 54px; border-radius: 999px; background: #1e1916; color: #fff; font: 600 16px var(--font-geist-sans, Arial), sans-serif; }
+.tj .upi-checkout-button:hover, .mobile-checkout-drawer .upi-checkout-button:hover { background: #7a1f33; }
+
+/* While the drawer is open, hide the page's own floating bars. */
+body:has(.mobile-checkout-drawer) .tj-bottom-nav,
+body:has(.mobile-checkout-drawer) .quick-checkout-shortcut,
+body:has(.mobile-checkout-drawer) .tj-float-wa { display: none !important; }
