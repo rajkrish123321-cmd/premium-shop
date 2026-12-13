@@ -626,3 +626,6 @@ html { scroll-padding-top: 76px; }
 .tj-logo { align-items: center; }
 .tj-logo-mark { width: 34px; height: 34px; margin-right: 2px; object-fit: contain; mix-blend-mode: multiply; }
 @media (max-width: 380px) { .tj-logo-mark { width: 28px; height: 28px; } }
+
+.success-page .receipt-breakdown{display:grid;gap:6px;padding:10px 0 8px;font-size:14px;color:#6b5f57}
+.success-page .receipt-breakdown div{display:flex;justify-content:space-between;gap:12px}
