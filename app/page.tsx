@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
 import UPICheckoutButton from "@/components/UPICheckoutButton";
@@ -199,6 +200,61 @@ export default function StorePage() {
 		};
 	}, [mobileCheckoutOpen]);
 
+	const router = useRouter();
+	const [activeNav, setActiveNav] = useState<"home" | "shop">("home");
+	const [accountLoading, setAccountLoading] = useState(false);
+	const [bagBump, setBagBump] = useState(0);
+	const lastCount = useRef(0);
+
+	// Which bottom-nav tab is current: "Shop" once the collection fills the screen, otherwise "Home".
+	useEffect(() => {
+		const collection = document.getElementById("collection");
+		if (!collection) return;
+		const update = () => {
+			const rect = collection.getBoundingClientRect();
+			setActiveNav(rect.top < window.innerHeight * 0.45 && rect.bottom > window.innerHeight * 0.3 ? "shop" : "home");
+		};
+		update();
+		window.addEventListener("scroll", update, { passive: true });
+		window.addEventListener("resize", update);
+		return () => {
+			window.removeEventListener("scroll", update);
+			window.removeEventListener("resize", update);
+		};
+	}, []);
+
+	const tapFeedback = () => {
+		try {
+			navigator.vibrate?.(8);
+		} catch {
+			/* vibration not supported */
+		}
+	};
+	const goHome = () => {
+		tapFeedback();
+		setActiveNav("home");
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	};
+	const goShop = () => {
+		tapFeedback();
+		setActiveNav("shop");
+		document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+	};
+	const goBag = () => {
+		tapFeedback();
+		if (cartItemCount === 0) {
+			showPrompt("Your bag is empty. Tap Add to bag on any piece to start.");
+			document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+			return;
+		}
+		scrollToPayment();
+	};
+	const goAccount = () => {
+		tapFeedback();
+		setAccountLoading(true);
+		router.push(session ? "/dashboard" : "/login");
+	};
+
 	const showPrompt = (message: string) => {
 		setShippingPrompt(message);
 		if (promptTimer.current) window.clearTimeout(promptTimer.current);
@@ -254,6 +310,10 @@ export default function StorePage() {
 		showPrompt("Cart cleared. You can start fresh anytime.");
 	};
 	const cartItemCount = Object.values(cart).reduce((totalCount, quantity) => totalCount + quantity, 0);
+	useEffect(() => {
+		if (cartItemCount > lastCount.current) setBagBump(value => value + 1);
+		lastCount.current = cartItemCount;
+	}, [cartItemCount]);
 	const scrollToPayment = () => {
 		if (cartItemCount > 0 && window.matchMedia("(max-width: 699px)").matches) {
 			setMobileCheckoutOpen(true);
@@ -384,7 +444,7 @@ export default function StorePage() {
 			<nav className="tj-nav" aria-label="Store sections"><a href="#collection">Shop all</a><button type="button" onClick={() => shopBy({ category: "Earrings" })}>Earrings</button><button type="button" onClick={() => shopBy({ category: "Necklaces" })}>Necklaces</button><button type="button" onClick={() => shopBy({ category: "Maang Tikka" })}>Maang Tikka</button><a href="#style-finder">Style finder</a></nav>
 			<div className="tj-header-actions">
 				<Link className="tj-account" href={session ? "/dashboard" : "/login"} aria-label={session ? `Account: ${displayName}` : "Log in or sign up"}><span className="tj-avatar">{session ? initials : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>}</span><span className="tj-account-label">{session ? displayName : "Log in"}</span></Link>
-				<button className="tj-bag" type="button" aria-label={`${cartItemCount} items in bag. Review bag and checkout.`} onClick={scrollToPayment}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b>{cartItemCount}</b>}</button>
+				<button className="tj-bag" type="button" aria-label={`${cartItemCount} items in bag. Review bag and checkout.`} onClick={scrollToPayment}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b key={bagBump} className="tj-bump">{cartItemCount}</b>}</button>
 			</div>
 		</header>
 
@@ -493,7 +553,12 @@ export default function StorePage() {
 				<div className="product-details">{selectedProduct.specifications ? selectedProduct.specifications.map(specification => <p key={specification.label}><strong>{specification.label}</strong>{specification.value}</p>) : <><p><strong>How to wear</strong>{selectedProduct.use}</p><p><strong>Wear</strong>{selectedProduct.wear}</p><p><strong>Finish &amp; detail</strong>{selectedProduct.quality}</p></>}<p><strong>Care</strong>Keep away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p><p><strong>Returns</strong>14-day return, replacement or refund.</p></div>
 			</div>
 		</section></div>}
-		<nav className="mobile-bottom-nav tj-bottom-nav" aria-label="Primary navigation"><a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" /></svg>Home</a><a href="#collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></svg>Shop</a><button type="button" onClick={scrollToPayment}><span className="mobile-cart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b>{cartItemCount}</b>}</span>Bag</button><Link href={session ? "/dashboard" : "/login"}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>Account</Link></nav>
+		<nav className="mobile-bottom-nav tj-bottom-nav" aria-label="Primary navigation">
+			<button type="button" className={activeNav === "home" && !mobileCheckoutOpen ? "is-active" : ""} aria-current={activeNav === "home" && !mobileCheckoutOpen ? "page" : undefined} onClick={goHome}><span className="tj-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" /></svg></span>Home</button>
+			<button type="button" className={activeNav === "shop" && !mobileCheckoutOpen ? "is-active" : ""} aria-current={activeNav === "shop" && !mobileCheckoutOpen ? "page" : undefined} onClick={goShop}><span className="tj-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg></span>Shop</button>
+			<button type="button" className={mobileCheckoutOpen ? "is-active" : ""} onClick={goBag} aria-label={`Bag, ${cartItemCount} item${cartItemCount === 1 ? "" : "s"}`}><span className="tj-nav-icon mobile-cart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b key={bagBump} className="tj-bump">{cartItemCount}</b>}</span>Bag</button>
+			<button type="button" className={accountLoading ? "is-loading" : ""} onClick={goAccount} aria-busy={accountLoading}><span className="tj-nav-icon">{accountLoading ? <span className="tj-spinner" aria-hidden="true" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>}</span>{session ? "Account" : "Log in"}</button>
+		</nav>
 		{shippingPrompt && <div className="shipping-prompt" role="alert"><div><strong>Almost ready</strong><span>{shippingPrompt}</span></div><button type="button" aria-label="Dismiss message" onClick={dismissPrompt}>Dismiss</button></div>}
 	</div>
 	{mobileCheckoutOpen && cartItemCount > 0 && <div className="ck-sheet-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMobileCheckoutOpen(false); }}>
