@@ -597,3 +597,27 @@ html { scroll-padding-top: 76px; }
 	.success-page { min-height: 0; padding: 0; }
 	.success-page .success-card { box-shadow: none; }
 }
+
+/* ==========================================================================
+   Checkout form: live validation
+   ========================================================================== */
+@media (max-width: 699px) {
+	.tj .tj-shop > .checkout-panel, .tj .tj-shop > .checkout-panel.ck { display: none !important; }
+}
+.ck-field > label { color: #1e1916; font: 500 14px var(--font-geist-sans, Arial), sans-serif; }
+.ck-field > label em { color: #6e625a; font-style: normal; font-weight: 400; }
+.ck-input { position: relative; }
+.ck-field .ck-input input { padding-right: 40px; }
+.ck-tick { position: absolute; top: 50%; right: 12px; display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: #e3f4ea; color: #146c3b; font-size: 13px; font-weight: 700; transform: translateY(-50%); animation: ckPop .25s ease both; }
+.ck-field.is-valid input, .ck-field.is-valid textarea { border-color: #8fcfa8; }
+.ck-field.is-invalid input, .ck-field.is-invalid textarea { border-color: #c0392b; background: #fffafa; box-shadow: 0 0 0 3px rgba(192, 57, 43, .1); animation: ckShake .35s ease both; }
+.ck-msg { display: flex; align-items: center; gap: 6px; color: #b3261e; font: 500 13px var(--font-geist-sans, Arial), sans-serif; }
+.ck-msg::before { content: "!"; display: grid; width: 16px; height: 16px; flex: none; place-items: center; border-radius: 50%; background: #b3261e; color: #fff; font-size: 11px; font-weight: 700; }
+.ck-place { color: #146c3b; font: 500 13px var(--font-geist-sans, Arial), sans-serif; }
+.ck-form-alert { margin: 0 0 4px; padding: 10px 12px; border-radius: 12px; background: #fdecee; color: #8a1c2b; font: 500 14px var(--font-geist-sans, Arial), sans-serif; }
+.ck-pay-hint { margin: 0; color: #6e625a; font-size: 13px; text-align: center; }
+@keyframes ckShake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes ckPop { from { transform: translateY(-50%) scale(.4); opacity: 0; } to { transform: translateY(-50%) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+	.ck-field.is-invalid input, .ck-field.is-invalid textarea, .ck-tick { animation: none !important; }
+}
