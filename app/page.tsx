@@ -58,6 +58,15 @@ const STOCK_LIMIT = 30;
 const CART_STORAGE_KEY = "trendy-jewellery-cart-v1";
 const WHATSAPP_NUMBER = "919279566257";
 const whatsappOrderLink = (product: Product) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Trendy Jewellery, I want to order: ${product.name} (₹${product.price.toLocaleString("en-IN")}). Is it available?`)}`;
+const ORGANIZATION_DATA = {
+	"@context": "https://schema.org",
+	"@type": "Organization",
+	name: "Trendy Jewellery",
+	url: "https://www.trendyjewellery.in",
+	logo: "https://www.trendyjewellery.in/logo.jpg",
+	sameAs: ["https://www.instagram.com/trendyjewellery777/"],
+	contactPoint: { "@type": "ContactPoint", telephone: "+91-92795-66257", contactType: "customer service", areaServed: "IN" },
+};
 const PRODUCT_STRUCTURED_DATA = {
 	"@context": "https://schema.org",
 	"@type": "ItemList",
@@ -523,9 +532,10 @@ export default function StorePage() {
 
 	return <><div className="storefront tj" id="top">
 		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PRODUCT_STRUCTURED_DATA) }} />
+		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_DATA) }} />
 		<div className="tj-announce">Free delivery across India <span aria-hidden="true">·</span> 14-day easy returns<em className="tj-announce-extra"><span aria-hidden="true">·</span> Secure PhonePe payments</em></div>
 		<header className="tj-header">
-			<a className="tj-logo" href="#top" aria-label="Trendy Jewellery home">Trendy<span>Jewellery</span></a>
+			<a className="tj-logo" href="#top" aria-label="Trendy Jewellery home"><img className="tj-logo-mark" src="/logo-mark.png" alt="" width={34} height={34} />Trendy<span>Jewellery</span></a>
 			<nav className="tj-nav" aria-label="Store sections"><a href="#collection">Shop all</a><button type="button" onClick={() => shopBy({ category: "Earrings" })}>Earrings</button><button type="button" onClick={() => shopBy({ category: "Necklaces" })}>Necklaces</button><button type="button" onClick={() => shopBy({ category: "Maang Tikka" })}>Maang Tikka</button><a href="#style-finder">Style finder</a></nav>
 			<div className="tj-header-actions">
 				<Link className="tj-account" href={session ? "/dashboard" : "/login"} aria-label={session ? `Account: ${displayName}` : "Log in or sign up"}><span className="tj-avatar">{session ? initials : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>}</span><span className="tj-account-label">{session ? displayName : "Log in"}</span></Link>

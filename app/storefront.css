@@ -621,3 +621,8 @@ html { scroll-padding-top: 76px; }
 @media (prefers-reduced-motion: reduce) {
 	.ck-field.is-invalid input, .ck-field.is-invalid textarea, .ck-tick { animation: none !important; }
 }
+
+/* Logo mark in the header */
+.tj-logo { align-items: center; }
+.tj-logo-mark { width: 34px; height: 34px; margin-right: 2px; object-fit: contain; mix-blend-mode: multiply; }
+@media (max-width: 380px) { .tj-logo-mark { width: 28px; height: 28px; } }
