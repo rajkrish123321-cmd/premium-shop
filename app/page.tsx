@@ -6,7 +6,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
 import { motion } from "framer-motion";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 
 import UPICheckoutButton from "@/components/UPICheckoutButton";
 import StyleFinder from "@/components/StyleFinder";
@@ -185,6 +184,21 @@ export default function StorePage() {
 		};
 	}, [selectedProduct]);
 
+	useEffect(() => {
+		if (!mobileCheckoutOpen) return;
+		const { body, documentElement } = document;
+		const previous = { bodyOverflow: body.style.overflow, htmlOverflow: documentElement.style.overflow };
+		body.style.overflow = "hidden";
+		documentElement.style.overflow = "hidden";
+		const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMobileCheckoutOpen(false); };
+		window.addEventListener("keydown", closeOnEscape);
+		return () => {
+			body.style.overflow = previous.bodyOverflow;
+			documentElement.style.overflow = previous.htmlOverflow;
+			window.removeEventListener("keydown", closeOnEscape);
+		};
+	}, [mobileCheckoutOpen]);
+
 	const showPrompt = (message: string) => {
 		setShippingPrompt(message);
 		if (promptTimer.current) window.clearTimeout(promptTimer.current);
@@ -362,7 +376,7 @@ export default function StorePage() {
 		</motion.article>;
 	};
 
-	return <Drawer open={mobileCheckoutOpen} onOpenChange={setMobileCheckoutOpen} handleOnly repositionInputs={false}><div className="storefront tj" id="top">
+	return <><div className="storefront tj" id="top">
 		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PRODUCT_STRUCTURED_DATA) }} />
 		<div className="tj-announce">Free delivery across India <span aria-hidden="true">·</span> 14-day easy returns<em className="tj-announce-extra"><span aria-hidden="true">·</span> Secure PhonePe payments</em></div>
 		<header className="tj-header">
@@ -459,7 +473,7 @@ export default function StorePage() {
 
 		{cartItemCount === 0 && <a className="tj-float-wa" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery")}`} target="_blank" rel="noopener noreferrer" aria-label="Chat with Trendy Jewellery on WhatsApp">{waIcon}<span>Chat</span></a>}
 		{cartFeedback && <div className="cart-feedback" key={cartFeedback.key} role="status"><img src={PRODUCTS.find(product => product.id === cartFeedback.id)?.image} alt="" /><div><small>Bag update</small><span>{cartFeedback.message}</span></div></div>}
-		{cartItemCount > 0 && !mobileCheckoutOpen && <DrawerTrigger asChild><button className="quick-checkout-shortcut" type="button"><span>{cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹{total.toLocaleString("en-IN")}</span><strong>Checkout</strong></button></DrawerTrigger>}
+		{cartItemCount > 0 && !mobileCheckoutOpen && <button className="quick-checkout-shortcut" type="button" onClick={() => setMobileCheckoutOpen(true)}><span>{cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹{total.toLocaleString("en-IN")}</span><strong>Checkout</strong></button>}
 		{selectedProduct && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="product-detail-sheet tj-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
 			<button className="detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}>×</button>
 			<div className="tj-gallery" aria-label="Product photos">
@@ -481,5 +495,12 @@ export default function StorePage() {
 		</section></div>}
 		<nav className="mobile-bottom-nav tj-bottom-nav" aria-label="Primary navigation"><a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" /></svg>Home</a><a href="#collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></svg>Shop</a><button type="button" onClick={scrollToPayment}><span className="mobile-cart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b>{cartItemCount}</b>}</span>Bag</button><Link href={session ? "/dashboard" : "/login"}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>Account</Link></nav>
 		{shippingPrompt && <div className="shipping-prompt" role="alert"><div><strong>Almost ready</strong><span>{shippingPrompt}</span></div><button type="button" aria-label="Dismiss message" onClick={dismissPrompt}>Dismiss</button></div>}
-	</div><DrawerContent className="mobile-checkout-drawer"><DrawerHeader><DrawerTitle>Checkout</DrawerTitle><button type="button" className="ck-close" aria-label="Close checkout" onClick={() => setMobileCheckoutOpen(false)}>×</button></DrawerHeader>{cartItemCount > 0 && renderCheckoutPanel()}</DrawerContent></Drawer>;
+	</div>
+	{mobileCheckoutOpen && cartItemCount > 0 && <div className="ck-sheet-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMobileCheckoutOpen(false); }}>
+		<div className="mobile-checkout-drawer" role="dialog" aria-modal="true" aria-labelledby="ck-sheet-title">
+			<div className="ck-sheet-header"><h2 id="ck-sheet-title">Checkout</h2><button type="button" className="ck-close" aria-label="Close checkout" onClick={() => setMobileCheckoutOpen(false)}>×</button></div>
+			{renderCheckoutPanel()}
+		</div>
+	</div>}
+	</>;
 }
