@@ -109,6 +109,20 @@ const subscribeToCart = (listener: () => void) => {
 const getCartSnapshot = () => JSON.stringify(readStoredCart());
 const getServerCartSnapshot = () => "{}";
 
+// Smooth scroll with a safety net: some phone browsers (and in-app browsers
+// like Instagram's) skip smooth scrolling, so jump there if it hasn't moved.
+const glideTo = (top: number) => {
+	const target = Math.max(0, Math.round(top));
+	window.scrollTo({ top: target, behavior: "smooth" });
+	window.setTimeout(() => {
+		if (Math.abs(window.scrollY - target) > 40) window.scrollTo(0, target);
+	}, 700);
+};
+const glideToElement = (element: Element | null, offset = 76) => {
+	if (!element) return;
+	glideTo(element.getBoundingClientRect().top + window.scrollY - offset);
+};
+
 export default function StorePage() {
 	const { data: session } = useSession();
 	const cartSnapshot = useSyncExternalStore(subscribeToCart, getCartSnapshot, getServerCartSnapshot);
@@ -155,7 +169,7 @@ export default function StorePage() {
 		setActiveCategory(update.category || "All pieces");
 		setActiveFinish(update.finish || "All finishes");
 		setMaxPrice(update.max || 1200);
-		document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+		glideToElement(document.getElementById("collection"));
 	};
 
 	useEffect(() => {
@@ -233,18 +247,18 @@ export default function StorePage() {
 	const goHome = () => {
 		tapFeedback();
 		setActiveNav("home");
-		window.scrollTo({ top: 0, behavior: "smooth" });
+		glideTo(0);
 	};
 	const goShop = () => {
 		tapFeedback();
 		setActiveNav("shop");
-		document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+		glideToElement(document.getElementById("collection"));
 	};
 	const goBag = () => {
 		tapFeedback();
 		if (cartItemCount === 0) {
 			showPrompt("Your bag is empty. Tap Add to bag on any piece to start.");
-			document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+			glideToElement(document.getElementById("collection"));
 			return;
 		}
 		scrollToPayment();
@@ -320,7 +334,7 @@ export default function StorePage() {
 			return;
 		}
 		const checkout = document.querySelector(".checkout-panel");
-		if (checkout) checkout.scrollIntoView({ behavior: "smooth", block: "start" });
+		if (checkout) glideToElement(checkout);
 		else showPrompt("Your cart is empty. Add a piece to begin checkout.");
 	};
 	const subtotal = Object.entries(cart).reduce((acc, [id, qty]) => {
