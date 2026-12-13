@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Cormorant_Garamond, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./storefront.css";
 import AdminOverlay from "@/components/AdminOverlay";
 import { Providers } from "@/components/providers";
-import { JourneyBanner } from "@/components/JourneyBanner";
 import StoreFooter from "@/components/StoreFooter";
 
 const GTM_ID = "GTM-K6RQ2JWM";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const displayFont = Cormorant_Garamond({
+  variable: "--font-display",
+  weight: ["500", "600"],
   subsets: ["latin"],
 });
 
@@ -30,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${displayFont.variable} h-full antialiased`}
     >
       <head>
         {/* Google Tag Manager (Google Ads conversion tracking) */}
@@ -53,7 +59,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           />
         </noscript>
         <Providers>
-          <JourneyBanner />
           {children}
           <AdminOverlay />
           <StoreFooter />

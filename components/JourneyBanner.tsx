@@ -2,11 +2,11 @@
 
 import { motion } from "framer-motion";
 
-const journeySteps = ["Secure checkout", "Premium packaging", "Fast insured delivery"];
+const journeySteps = ["Secure checkout", "Premium packaging", "Delivery across India"];
 
 export function JourneyBanner() {
 	return (
-		<div className="journey-banner" aria-label="Secure checkout, premium packaging, fast insured delivery">
+		<div className="journey-banner" aria-label="Secure checkout, premium packaging, delivery across India">
 			<motion.div
 				className="journey-banner-track"
 				initial={{ x: "0%" }}
