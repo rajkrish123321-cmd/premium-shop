@@ -46,5 +46,17 @@ export default function ResetPasswordPage() {
 		}
 	};
 
-	return <main className="auth-page"><section className="auth-card"><p className="section-kicker">ACCOUNT SECURITY</p><h1>Choose a new password</h1><p>Use at least 8 characters with lowercase, uppercase, and a number.</p><form onSubmit={handleSubmit}><label>New password<input className="form-input" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required /></label><label>Confirm password<input className="form-input" type="password" value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="new-password" minLength={8} required /></label><button className="checkout-button" type="submit" disabled={saving}>{saving ? "Updating..." : "Update password"}</button></form>{error && <p className="auth-error" role="alert">{error}</p>}{message && <p className="auth-message" role="status">{message}</p>}<Link href="/">Return to store</Link></section></main>;
+	return <main className="au au-single"><section className="au-panel">
+		<div className="au-top"><Link className="au-logo au-logo-dark" href="/">Trendy <em>Jewellery</em></Link><Link className="au-back" href="/login">← Back to log in</Link></div>
+		<div className="au-card">
+			<h1>Choose a new password</h1>
+			<p className="au-intro">Use at least 8 characters with a lowercase letter, an uppercase letter and a number.</p>
+			{message ? <div className="au-done"><p className="au-notice" role="status">{message}</p><Link className="au-submit" href="/login">Log in</Link></div> : <form className="au-form" onSubmit={handleSubmit}>
+				<label className="au-field"><span>New password</span><input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required /></label>
+				<label className="au-field"><span>Confirm password</span><input type="password" value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="new-password" minLength={8} required /></label>
+				<button className="au-submit" type="submit" disabled={saving}>{saving ? "Updating..." : "Update password"}</button>
+			</form>}
+			{error && <p className="au-error" role="alert">{error}</p>}
+		</div>
+	</section></main>;
 }
