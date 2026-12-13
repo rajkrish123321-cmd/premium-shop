@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Geist, Geist_Mono, Yeseva_One } from "next/font/google";
+import { Cormorant_Garamond, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./storefront.css";
 import AdminOverlay from "@/components/AdminOverlay";
 import { Providers } from "@/components/providers";
-import { JourneyBanner } from "@/components/JourneyBanner";
 import StoreFooter from "@/components/StoreFooter";
 
 const GTM_ID = "GTM-K6RQ2JWM";
@@ -14,9 +14,9 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-const displayFont = Yeseva_One({
+const displayFont = Cormorant_Garamond({
   variable: "--font-display",
-  weight: "400",
+  weight: ["500", "600"],
   subsets: ["latin"],
 });
 
@@ -59,7 +59,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           />
         </noscript>
         <Providers>
-          <JourneyBanner />
           {children}
           <AdminOverlay />
           <StoreFooter />

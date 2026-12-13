@@ -37,9 +37,21 @@ const PRODUCTS: Product[] = [
 	{ id: 6, name: "Darshana Oxidised Dangler (Type B)", category: "Dangler Earrings", finish: "Oxidised", price: Math.round(37 * 1.4), image: "/item6.jpg", editorialImage: "/item6-alt.jpg", desc: "Lightweight oxidised-look danglers for easy daily styling.", use: "A lightweight pair for everyday outfits and easy styling.", wear: "Regular wear · suitable for daily outings.", quality: "Lightweight design with an oxidised-plated finish." },
 ];
 
-const PRODUCT_CATEGORIES = ["All pieces", "Maang Tikka", "Earrings", "Necklaces", "Other"];
+const PRODUCT_CATEGORIES = ["All pieces", "Maang Tikka", "Earrings", "Necklaces", "Waist Chains"];
+const CATEGORY_TILES = [
+	{ label: "Maang Tikka", image: "/item1.jpg" },
+	{ label: "Earrings", image: "/item4.jpg" },
+	{ label: "Necklaces", image: "/item3.jpg" },
+	{ label: "Waist Chains", image: "/item2.jpg" },
+];
+const PRICE_OPTIONS = [
+	{ label: "Any price", max: 1200 },
+	{ label: "Under ₹100", max: 100 },
+	{ label: "Under ₹350", max: 350 },
+	{ label: "Under ₹700", max: 700 },
+];
+const BESTSELLER_IDS = [4, 1, 3];
 const PRODUCT_FINISHES = ["All finishes", "Oxidised", "Kundan", "Stone"];
-const SUGGESTED_PRODUCT_IDS = [3, 4, 6];
 const STOCK_LIMIT = 30;
 const CART_STORAGE_KEY = "trendy-jewellery-cart-v1";
 const WHATSAPP_NUMBER = "919279566257";
@@ -119,6 +131,7 @@ export default function StorePage() {
 	const [activeCategory, setActiveCategory] = useState("All pieces");
 	const [activeFinish, setActiveFinish] = useState("All finishes");
 	const [maxPrice, setMaxPrice] = useState(1200);
+	const [sortBy, setSortBy] = useState("featured");
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [detailImageZoomed, setDetailImageZoomed] = useState(false);
 	const [mobileCheckoutOpen, setMobileCheckoutOpen] = useState(false);
@@ -127,12 +140,24 @@ export default function StorePage() {
 	const feedbackTimer = useRef<number | null>(null);
 	const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Guest";
 	const initials = displayName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
-	const categoryFor = (product: Product) => product.category.includes("Earrings") ? "Earrings" : product.category === "Necklaces" ? "Necklaces" : product.category === "Maang Tikka" ? "Maang Tikka" : "Other";
+	const categoryFor = (product: Product) => product.category.includes("Earrings") ? "Earrings" : product.category === "Necklaces" ? "Necklaces" : product.category === "Maang Tikka" ? "Maang Tikka" : "Waist Chains";
 	const visibleProducts = PRODUCTS.filter(product =>
 		(activeCategory === "All pieces" || categoryFor(product) === activeCategory) &&
 		(activeFinish === "All finishes" || product.finish === activeFinish) &&
 		product.price <= maxPrice,
-	);
+	).sort((a, b) => sortBy === "price-low" ? a.price - b.price : sortBy === "price-high" ? b.price - a.price : 0);
+	const resetFilters = () => {
+		setActiveCategory("All pieces");
+		setActiveFinish("All finishes");
+		setMaxPrice(1200);
+		setSortBy("featured");
+	};
+	const shopBy = (update: { category?: string; finish?: string; max?: number }) => {
+		setActiveCategory(update.category || "All pieces");
+		setActiveFinish(update.finish || "All finishes");
+		setMaxPrice(update.max || 1200);
+		document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+	};
 
 	useEffect(() => {
 		const revealObserver = new IntersectionObserver(entries => {
@@ -145,7 +170,7 @@ export default function StorePage() {
 		}, { threshold: 0.12, rootMargin: "0px 0px -36px 0px" });
 		document.querySelectorAll("[data-reveal]").forEach(element => revealObserver.observe(element));
 		return () => revealObserver.disconnect();
-	}, [activeCategory, activeFinish, maxPrice]);
+	}, [activeCategory, activeFinish, maxPrice, sortBy]);
 
 	useEffect(() => {
 		if (!selectedProduct) return;
@@ -325,72 +350,146 @@ export default function StorePage() {
 		</div>
 	</aside>;
 
-	return <Drawer open={mobileCheckoutOpen} onOpenChange={setMobileCheckoutOpen}><div className="storefront" id="top">
-		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PRODUCT_STRUCTURED_DATA) }} />
-		<div className="trust-bar">ALL INDIA DELIVERY <span>•</span> HAND-FINISHED FASHION JEWELLERY <span>•</span> 14-DAY RETURNS</div>
-		<header className="site-header">
-			<h1 className="brand-title">Trendy <span>Jewellery</span></h1>
-			<nav className="header-links" aria-label="Store sections"><a href="#collection">Shop</a><a href="#style-finder">Style finder</a><a href="#returns">Returns</a><a href="#join">New arrivals</a></nav>
-			<Link className="account-link" href={session ? "/dashboard" : "/login"}><span className="account-avatar">{session ? initials : "TJ"}</span><span><small>{session ? "Welcome back" : "Personal room"}</small><strong>{session ? displayName : "Log in / Sign up"}</strong></span></Link>
-			<button className="cart-badge" type="button" aria-label={`${cartItemCount} items in cart. Review cart and checkout.`} onClick={scrollToPayment}><span aria-hidden="true">🛍</span> Cart <b>{cartItemCount}</b></button>
-		</header>
-		<section className="hero-section">
-			<div className="hero-copy">
-				<p className="hero-kicker">Oxidised · Kundan · Stone</p>
-				<h2>Jewellery for every festival, wedding and Monday.</h2>
-				<p>Hand-finished fashion jewellery from Chas, Bokaro. From ₹52, delivered across India with 14-day returns.</p>
-				<div className="hero-actions"><a className="hero-cta" href="#collection">Shop the collection <span aria-hidden="true">↘</span></a><a className="hero-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, please share your latest designs.")}`} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a></div>
+	const waIcon = <svg viewBox="0 0 24 24" aria-hidden="true" className="tj-wa-icon"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z" /></svg>;
+	const productCard = (product: Product) => {
+		const quantity = cart[product.id] || 0;
+		const openDetail = () => { setDetailImageZoomed(false); setSelectedProduct(product); };
+		return <motion.article key={product.id} className="tj-card" initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.45, ease: "easeOut" }}>
+			<button className="tj-card-media" type="button" aria-label={`View details for ${product.name}`} onClick={openDetail}>
+				<Image className="tj-card-img" src={product.image} alt={product.name} fill sizes="(max-width: 699px) 50vw, (max-width: 1100px) 33vw, 25vw" placeholder="blur" blurDataURL={PRODUCT_BLUR_DATA_URL} />
+				<Image className="tj-card-img tj-card-img-alt" src={product.editorialImage} alt="" fill sizes="(max-width: 699px) 50vw, (max-width: 1100px) 33vw, 25vw" placeholder="blur" blurDataURL={PRODUCT_BLUR_DATA_URL} />
+				{BESTSELLER_IDS.includes(product.id) && <span className="tj-badge">Bestseller</span>}
+			</button>
+			<div className="tj-card-body">
+				<span className="tj-card-cat">{product.finish} · {product.category}</span>
+				<h3><button type="button" onClick={openDetail}>{product.name}</button></h3>
+				<p className="tj-price">₹{product.price.toLocaleString("en-IN")}</p>
+				<div className="tj-card-actions">
+					<button className="tj-btn tj-btn-dark" type="button" onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>{quantity ? `In bag · ${quantity}` : "Add to bag"}</button>
+					<a className="tj-btn-icon tj-wa" href={whatsappOrderLink(product)} target="_blank" rel="noopener noreferrer" aria-label={`Order ${product.name} on WhatsApp`}>{waIcon}</a>
+				</div>
 			</div>
-			<div className="hero-art" aria-hidden="true"><img src="/item3.jpg" alt="" /></div>
+		</motion.article>;
+	};
+
+	return <Drawer open={mobileCheckoutOpen} onOpenChange={setMobileCheckoutOpen}><div className="storefront tj" id="top">
+		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PRODUCT_STRUCTURED_DATA) }} />
+		<div className="tj-announce">Free delivery across India <span aria-hidden="true">·</span> 14-day easy returns<em className="tj-announce-extra"><span aria-hidden="true">·</span> Secure PhonePe payments</em></div>
+		<header className="tj-header">
+			<a className="tj-logo" href="#top" aria-label="Trendy Jewellery home">Trendy<span>Jewellery</span></a>
+			<nav className="tj-nav" aria-label="Store sections"><a href="#collection">Shop all</a><button type="button" onClick={() => shopBy({ category: "Earrings" })}>Earrings</button><button type="button" onClick={() => shopBy({ category: "Necklaces" })}>Necklaces</button><button type="button" onClick={() => shopBy({ category: "Maang Tikka" })}>Maang Tikka</button><a href="#style-finder">Style finder</a></nav>
+			<div className="tj-header-actions">
+				<Link className="tj-account" href={session ? "/dashboard" : "/login"} aria-label={session ? `Account: ${displayName}` : "Log in or sign up"}><span className="tj-avatar">{session ? initials : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>}</span><span className="tj-account-label">{session ? displayName : "Log in"}</span></Link>
+				<button className="tj-bag" type="button" aria-label={`${cartItemCount} items in bag. Review bag and checkout.`} onClick={scrollToPayment}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b>{cartItemCount}</b>}</button>
+			</div>
+		</header>
+
+		<section className="tj-hero">
+			<div className="tj-hero-media"><Image src="/item1-alt.jpg" alt="Woman wearing an oxidised maang tikka and choker with a red silk saree" fill priority sizes="(max-width: 899px) 100vw, 55vw" /></div>
+			<div className="tj-hero-copy">
+				<p className="tj-eyebrow">The wedding &amp; festive edit</p>
+				<h1>Heirloom looks, everyday prices.</h1>
+				<p>Hand-finished oxidised, kundan and stone jewellery from Chas, Bokaro. From ₹52, delivered anywhere in India.</p>
+				<div className="tj-hero-actions"><a className="tj-btn tj-btn-dark tj-btn-lg" href="#collection">Shop the collection</a><a className="tj-btn tj-btn-wa tj-btn-lg" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, please share your latest designs.")}`} target="_blank" rel="noopener noreferrer">{waIcon} Order on WhatsApp</a></div>
+			</div>
 		</section>
-		<div className="trust-benefits" aria-label="Shopping benefits"><span><b aria-hidden="true">↺</b> 14-day easy returns</span><span><b aria-hidden="true">▣</b> Secure PhonePe payments</span><span><b aria-hidden="true">⌖</b> Delivery across India</span></div>
-		<main className={`store-layout${cartItemCount ? " has-cart" : ""}`}>
-			<aside className="filter-sidebar" aria-label="Product filters">
-				<p className="section-kicker">REFINE YOUR EDIT</p>
-				<fieldset><legend>Category</legend>{PRODUCT_CATEGORIES.map(category => <button key={category} type="button" className={activeCategory === category ? "filter-option is-active" : "filter-option"} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</fieldset>
-				<fieldset><legend>Finish</legend>{PRODUCT_FINISHES.map(finish => <button key={finish} type="button" className={activeFinish === finish ? "filter-option is-active" : "filter-option"} aria-pressed={activeFinish === finish} onClick={() => setActiveFinish(finish)}>{finish}</button>)}</fieldset>
-				<label className="price-filter">Price up to <strong>₹{maxPrice.toLocaleString("en-IN")}</strong><input type="range" min="100" max="1200" step="50" value={maxPrice} onChange={event => setMaxPrice(Number(event.target.value))} aria-label="Maximum price" /></label>
-			</aside>
-			<div className="catalog-column" id="collection">
-				<div className="collection-toolbar">
-					<div><p className="section-kicker">SHOP BY STYLE</p><h2>Find your finishing touch</h2></div>
-					<span className="collection-count">{visibleProducts.length} {visibleProducts.length === 1 ? "piece" : "pieces"}</span>
+
+		<section className="tj-section tj-cats" aria-labelledby="cats-title">
+			<h2 id="cats-title" className="tj-h2">Shop by category</h2>
+			<div className="tj-cat-row">{CATEGORY_TILES.map(tile => <button key={tile.label} type="button" className="tj-cat" onClick={() => shopBy({ category: tile.label })}><span className="tj-cat-img"><Image src={tile.image} alt="" fill sizes="120px" /></span><span>{tile.label}</span></button>)}</div>
+		</section>
+
+		<section className="tj-promise" aria-label="Our promise">
+			<div><b>14-day returns</b><span>Replacement or refund, no questions asked</span></div>
+			<div><b>Secure payments</b><span>Pay safely with PhonePe and UPI</span></div>
+			<div><b>All-India delivery</b><span>Ships from Chas, Jharkhand</span></div>
+			<div><b>Purchase certificate</b><span>Included with every order</span></div>
+		</section>
+
+		<main className={`tj-shop${cartItemCount ? " has-cart" : ""}`}>
+			<div className="tj-catalog" id="collection">
+				<div className="tj-shop-head">
+					<div><p className="tj-eyebrow">The collection</p><h2 className="tj-h2">Find your finishing touch</h2></div>
+					<span className="tj-count">{visibleProducts.length} {visibleProducts.length === 1 ? "piece" : "pieces"}</span>
 				</div>
-				<div className="category-filters" role="group" aria-label="Filter products by category">{PRODUCT_CATEGORIES.map(category => <button key={category} type="button" className={`category-chip${activeCategory === category ? " is-active" : ""}`} aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
-				<div className="category-filters finish-filters" role="group" aria-label="Filter products by finish">{PRODUCT_FINISHES.map(finish => <button key={finish} type="button" className={`category-chip${activeFinish === finish ? " is-active" : ""}`} aria-pressed={activeFinish === finish} onClick={() => setActiveFinish(finish)}>{finish}</button>)}</div>
-				<div className="product-grid">{visibleProducts.map(product => { const quantity = cart[product.id] || 0; return <motion.article key={product.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.5, ease: "easeOut" }} whileHover={{ y: -5 }} className="luxury-card product-card" data-reveal>
-					<div className="product-visual"><motion.button className="product-image-open" type="button" aria-label={`View details for ${product.name}`} whileTap={{ scale: 0.97 }} onClick={() => { setDetailImageZoomed(false); setSelectedProduct(product); }}><Image className="product-image-primary" src={product.image} alt="" fill sizes="(max-width: 699px) 100vw, (max-width: 1200px) 50vw, 25vw" placeholder="blur" blurDataURL={PRODUCT_BLUR_DATA_URL} /><Image className="product-image-alternate" src={product.editorialImage} alt="" fill sizes="(max-width: 699px) 100vw, (max-width: 1200px) 50vw, 25vw" placeholder="blur" blurDataURL={PRODUCT_BLUR_DATA_URL} /></motion.button><button className="quick-add" type="button" aria-label={`Add ${product.name} to cart`} onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>+</button></div>
-					<div className="product-card-copy"><span className="product-category">{product.category}</span><h3>{product.name}</h3><p className="product-short-description">{product.desc}</p><strong className="product-price">₹{product.price.toLocaleString("en-IN")}</strong><div className="product-card-actions"><button className="product-add-button product-add-button-secondary" type="button" onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>{quantity ? `Add · ${quantity} in bag` : "Add to cart"}</button><button className="product-buy-button" type="button" onClick={() => buyProductNow(product.id)} disabled={quantity >= STOCK_LIMIT}>Buy now</button></div><a className="product-whatsapp" href={whatsappOrderLink(product)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a><button className="view-details" type="button" onClick={() => { setDetailImageZoomed(false); setSelectedProduct(product); }}>View details <span aria-hidden="true">↗</span></button></div>
-				</motion.article>; })}</div>
-				{visibleProducts.length === 0 && <p className="empty-filter-result">No pieces match these filters.</p>}
-			<section className="suggestions-section" data-reveal>
-				<div className="section-heading">
-					<div><p className="section-kicker">STYLE EDIT</p><h2>More pieces to love</h2></div>
-					<span>Curated for you</span>
+				<div className="tj-toolbar">
+					<div className="tj-chips" role="group" aria-label="Filter by category">{PRODUCT_CATEGORIES.map(category => <button key={category} type="button" className="tj-chip" aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)}>{category === "All pieces" ? "All" : category}</button>)}</div>
+					<div className="tj-selects">
+						<label><span className="tj-sr">Finish</span><select value={activeFinish} onChange={event => setActiveFinish(event.target.value)}>{PRODUCT_FINISHES.map(finish => <option key={finish} value={finish}>{finish === "All finishes" ? "All finishes" : finish}</option>)}</select></label>
+						<label><span className="tj-sr">Price</span><select value={maxPrice} onChange={event => setMaxPrice(Number(event.target.value))}>{PRICE_OPTIONS.map(option => <option key={option.label} value={option.max}>{option.label}</option>)}</select></label>
+						<label><span className="tj-sr">Sort</span><select value={sortBy} onChange={event => setSortBy(event.target.value)}><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
+					</div>
 				</div>
-				<div className="suggestion-grid">{SUGGESTED_PRODUCT_IDS.map(id => { const product = PRODUCTS.find(item => item.id === id)!; return <button className="suggestion-card" key={product.id} onClick={() => addToCart(product.id)}>
-					<img src={product.image} alt="" />
-					<span><strong>{product.name}</strong><small>₹{product.price.toLocaleString("en-IN")}</small></span>
-					<b aria-hidden="true">+</b>
-				</button>; })}</div>
-			</section>
-			<section className="customer-policies" id="returns" data-reveal aria-labelledby="customer-policies-title">
-				<div><p className="section-kicker">A LITTLE MORE ASSURANCE</p><h2 id="customer-policies-title">Your purchase, thoughtfully covered</h2></div>
-				<div className="policy-grid">
-					<article><h3>Custom purchase certificate</h3><p>A custom certificate identifying your purchased product will be included in the parcel with your jewellery.</p></article>
-					<article><h3>14-day return, replacement or refund</h3><p>No questions asked. Contact us within 14 days of delivery to request a return and choose a replacement or refund.</p></article>
-					<article><h3>Simple jewellery care</h3><p>Keep pieces away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p></article>
-				</div>
-			</section>
-			<StyleFinder products={PRODUCTS} whatsappNumber={WHATSAPP_NUMBER} onAdd={addToCart} />
-			<LeadCapture whatsappNumber={WHATSAPP_NUMBER} /></div>
+				<div className="tj-grid">{visibleProducts.map(productCard)}</div>
+				{visibleProducts.length === 0 && <div className="tj-empty"><p>No pieces match these filters yet.</p><button className="tj-btn tj-btn-light" type="button" onClick={resetFilters}>Clear filters</button></div>}
+			</div>
 			{cartItemCount > 0 && renderCheckoutPanel("checkout")}
 		</main>
-		<a className="store-whatsapp" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery")}`} target="_blank" rel="noopener noreferrer" aria-label="Chat with Trendy Jewellery on WhatsApp">WhatsApp us</a>
-		{cartFeedback && <div className="cart-feedback" key={cartFeedback.key} role="status"><img src={PRODUCTS.find(product => product.id === cartFeedback.id)?.image} alt="" /><div><small>Cart update</small><span>{cartFeedback.message}</span></div><b aria-hidden="true">🛍</b></div>}
-		{cartItemCount > 0 && !mobileCheckoutOpen && <DrawerTrigger asChild><button className="quick-checkout-shortcut" type="button"><span>{cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹{total.toLocaleString("en-IN")}</span><strong>Review cart &amp; checkout</strong></button></DrawerTrigger>}
-		{selectedProduct && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="product-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detail-title"><button className="detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}>×</button><button className={`detail-image-button${detailImageZoomed ? " is-zoomed" : ""}`} type="button" aria-label={detailImageZoomed ? "Zoom out of product image" : "Zoom in on product image"} aria-pressed={detailImageZoomed} onClick={() => setDetailImageZoomed(value => !value)}><img className="detail-image" src={selectedProduct.image} alt={selectedProduct.name} /><span>{detailImageZoomed ? "Tap to zoom out" : "Tap image to zoom"}</span></button><div className="detail-content"><span className="product-category">{selectedProduct.category} · {selectedProduct.finish}</span><h2 id="detail-title">{selectedProduct.name}</h2><p className="detail-description">{selectedProduct.desc}</p><div className="product-details">{selectedProduct.specifications ? selectedProduct.specifications.map(specification => <p key={specification.label}><strong>{specification.label}</strong>{specification.value}</p>) : <><p><strong>How to wear</strong>{selectedProduct.use}</p><p><strong>Wear frequency</strong>{selectedProduct.wear}</p><p><strong>Finish &amp; detail</strong>{selectedProduct.quality}</p></>}<p><strong>Care</strong>Keep away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p></div><div className="detail-purchase"><strong>₹{selectedProduct.price.toLocaleString("en-IN")}</strong><button className="product-add-button" type="button" onClick={() => addToCart(selectedProduct.id)} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Add to bag</button></div><a className="product-whatsapp detail-whatsapp" href={whatsappOrderLink(selectedProduct)} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a></div></section></div>}
-		<nav className="mobile-bottom-nav" aria-label="Primary navigation"><Link href="/#top"><span aria-hidden="true">⌂</span>Home</Link><a href="#collection"><span aria-hidden="true">▦</span>Shop</a><button type="button" onClick={scrollToPayment}><span className="mobile-cart-icon" aria-hidden="true">♧{cartItemCount > 0 && <b>{cartItemCount}</b>}</span>Cart</button><Link href={session ? "/dashboard" : "/login"}><span aria-hidden="true">◉</span>Account</Link></nav>
+
+		<section className="tj-section tj-edits" aria-labelledby="edits-title">
+			<h2 id="edits-title" className="tj-h2">Shop the edit</h2>
+			<div className="tj-edit-grid">
+				<button type="button" className="tj-edit tj-edit-tall" onClick={() => shopBy({ category: "Necklaces" })}><Image src="/item3-alt.jpg" alt="Woman wearing a layered pearl necklace with an emerald silk saree" fill sizes="(max-width: 699px) 100vw, 50vw" /><span><small>Statement</small>Necklaces for the big day</span></button>
+				<button type="button" className="tj-edit" onClick={() => shopBy({ finish: "Oxidised" })}><Image src="/item4-alt.jpg" alt="Oxidised jhumkis with turquoise stones" fill sizes="(max-width: 699px) 100vw, 25vw" /><span><small>Oxidised</small>The silver-tone edit</span></button>
+				<button type="button" className="tj-edit" onClick={() => shopBy({ max: 350 })}><Image src="/item5-alt.jpg" alt="Oxidised dangler earrings" fill sizes="(max-width: 699px) 100vw, 25vw" /><span><small>Gifting</small>Under ₹350</span></button>
+				<button type="button" className="tj-edit tj-edit-wide" onClick={() => shopBy({ finish: "Kundan" })}><Image src="/item2-alt.jpg" alt="Kundan waist chain worn over an ivory saree" fill sizes="(max-width: 699px) 100vw, 50vw" /><span><small>Kundan</small>Bridal waist chains</span></button>
+			</div>
+		</section>
+
+		<div className="tj-section tj-narrow">
+			<StyleFinder products={PRODUCTS} whatsappNumber={WHATSAPP_NUMBER} onAdd={addToCart} />
+		</div>
+
+		<section className="tj-section tj-story" aria-labelledby="story-title">
+			<div className="tj-story-media"><Image src="/item4.jpg" alt="Maharani oxidised stone jhumkis on a gold stand" fill sizes="(max-width: 899px) 100vw, 45vw" /></div>
+			<div>
+				<p className="tj-eyebrow">Our story</p>
+				<h2 id="story-title" className="tj-h2">Small shop. Big on detail.</h2>
+				<p>Trendy Jewellery is a Udyam-registered business in Chas, Bokaro. We pick oxidised, kundan and stone designs for weddings, festivals and everyday wear, and keep prices honest: fashion jewellery that looks special without the fine-jewellery price.</p>
+				<ul className="tj-facts"><li><b>₹52</b><span>Starting price</span></li><li><b>14 days</b><span>Easy returns</span></li><li><b>All India</b><span>Delivery</span></li></ul>
+			</div>
+		</section>
+
+		<div className="tj-section tj-narrow"><LeadCapture whatsappNumber={WHATSAPP_NUMBER} /></div>
+
+		<section className="tj-section tj-policies" id="returns" aria-labelledby="customer-policies-title">
+			<h2 id="customer-policies-title" className="tj-h2">Your purchase, thoughtfully covered</h2>
+			<div className="tj-policy-grid">
+				<article><h3>Custom purchase certificate</h3><p>A certificate identifying your purchased piece is included in the parcel. It confirms your purchase; it is not a hallmark or gem-testing report.</p></article>
+				<article><h3>14-day return, replacement or refund</h3><p>No questions asked. Contact us within 14 days of delivery to request a return and choose a replacement or refund.</p></article>
+				<article><h3>Simple jewellery care</h3><p>Keep pieces away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p></article>
+			</div>
+		</section>
+
+		<section className="tj-insta">
+			<p className="tj-eyebrow">Follow along</p>
+			<h2 className="tj-h2">See every piece styled on Instagram</h2>
+			<a className="tj-btn tj-btn-dark" href="https://www.instagram.com/trendyjewellery777/" target="_blank" rel="noopener noreferrer">@trendyjewellery777</a>
+		</section>
+
+		{cartItemCount === 0 && <a className="tj-float-wa" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery")}`} target="_blank" rel="noopener noreferrer" aria-label="Chat with Trendy Jewellery on WhatsApp">{waIcon}<span>Chat</span></a>}
+		{cartFeedback && <div className="cart-feedback" key={cartFeedback.key} role="status"><img src={PRODUCTS.find(product => product.id === cartFeedback.id)?.image} alt="" /><div><small>Bag update</small><span>{cartFeedback.message}</span></div></div>}
+		{cartItemCount > 0 && !mobileCheckoutOpen && <DrawerTrigger asChild><button className="quick-checkout-shortcut" type="button"><span>{cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹{total.toLocaleString("en-IN")}</span><strong>Checkout</strong></button></DrawerTrigger>}
+		{selectedProduct && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="product-detail-sheet tj-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+			<button className="detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}>×</button>
+			<div className="tj-gallery" aria-label="Product photos">
+				{[selectedProduct.image, selectedProduct.editorialImage].map((src, index) => <button key={src} type="button" className={`tj-gallery-slide${detailImageZoomed ? " is-zoomed" : ""}`} aria-label={detailImageZoomed ? "Zoom out" : "Zoom in"} onClick={() => setDetailImageZoomed(value => !value)}><img src={src} alt={index === 0 ? selectedProduct.name : `${selectedProduct.name}, styled`} /></button>)}
+			</div>
+			<p className="tj-gallery-hint">Swipe for more photos · tap to zoom</p>
+			<div className="detail-content">
+				<span className="tj-card-cat">{selectedProduct.finish} · {selectedProduct.category}</span>
+				<h2 id="detail-title">{selectedProduct.name}</h2>
+				<p className="tj-price tj-price-lg">₹{selectedProduct.price.toLocaleString("en-IN")} <small>incl. delivery · 3% IGST at checkout</small></p>
+				<p className="detail-description">{selectedProduct.desc}</p>
+				<div className="tj-detail-actions">
+					<button className="tj-btn tj-btn-dark tj-btn-lg" type="button" onClick={() => addToCart(selectedProduct.id)} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Add to bag</button>
+					<button className="tj-btn tj-btn-light tj-btn-lg" type="button" onClick={() => { setSelectedProduct(null); buyProductNow(selectedProduct.id); }} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Buy now</button>
+					<a className="tj-btn tj-btn-wa tj-btn-lg tj-span-2" href={whatsappOrderLink(selectedProduct)} target="_blank" rel="noopener noreferrer">{waIcon} Order on WhatsApp</a>
+				</div>
+				<div className="product-details">{selectedProduct.specifications ? selectedProduct.specifications.map(specification => <p key={specification.label}><strong>{specification.label}</strong>{specification.value}</p>) : <><p><strong>How to wear</strong>{selectedProduct.use}</p><p><strong>Wear</strong>{selectedProduct.wear}</p><p><strong>Finish &amp; detail</strong>{selectedProduct.quality}</p></>}<p><strong>Care</strong>Keep away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p><p><strong>Returns</strong>14-day return, replacement or refund.</p></div>
+			</div>
+		</section></div>}
+		<nav className="mobile-bottom-nav tj-bottom-nav" aria-label="Primary navigation"><a href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" /></svg>Home</a><a href="#collection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></svg>Shop</a><button type="button" onClick={scrollToPayment}><span className="mobile-cart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b>{cartItemCount}</b>}</span>Bag</button><Link href={session ? "/dashboard" : "/login"}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>Account</Link></nav>
 		{shippingPrompt && <div className="shipping-prompt" role="alert"><div><strong>Almost ready</strong><span>{shippingPrompt}</span></div><button type="button" aria-label="Dismiss message" onClick={dismissPrompt}>Dismiss</button></div>}
 	</div><DrawerContent className="mobile-checkout-drawer"><DrawerHeader><DrawerTitle>Secure checkout</DrawerTitle></DrawerHeader>{cartItemCount > 0 && renderCheckoutPanel()}</DrawerContent></Drawer>;
 }
