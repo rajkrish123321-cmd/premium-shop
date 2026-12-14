@@ -9,17 +9,13 @@ export default function StoreFooter() {
 			<div><b>Free delivery</b><span>Across India</span></div>
 			<div><b>14-day returns</b><span>Replacement or refund</span></div>
 			<div><b>Secure payment</b><span>UPI, cards, net banking</span></div>
-			<div><b>Real help</b><span>Chat with us on WhatsApp</span></div>
+			<div><b>Real people</b><span>Help by phone or email</span></div>
 		</div>
 		<div className="tj-footer-inner">
 			<section className="tj-footer-brand">
 				<Link className="tj-footer-logo" href="/">Trendy <em>Jewellery</em></Link>
 				<p>Hand-finished oxidised, kundan and stone fashion jewellery from Chas, Bokaro. Delivered across India.</p>
 				<div className="tj-footer-social">
-					<a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="tj-footer-wa">
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z" /></svg>
-						WhatsApp us
-					</a>
 					<a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="tj-footer-ig">
 						<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" /></svg>
 						@trendyjewellery777
@@ -37,6 +33,7 @@ export default function StoreFooter() {
 				<h2 id="footer-contact">Contact</h2>
 				<a href="tel:+919279566257">+91 92795 66257</a>
 				<a href="mailto:trendyjewellery62@gmail.com">trendyjewellery62@gmail.com</a>
+				<a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Message us</a>
 				<span>Chas, Bokaro, Jharkhand 827013</span>
 			</section>
 			<section className="tj-footer-col" aria-labelledby="footer-business-title">
