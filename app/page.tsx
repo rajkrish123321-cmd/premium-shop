@@ -155,7 +155,6 @@ export default function StorePage() {
 	const [address, setAddress] = useState("");
 	const [landmark, setLandmark] = useState("");
 	const [pincode, setPincode] = useState("");
-	const [cartFeedback, setCartFeedback] = useState<{ id: number; message: string; key: number } | null>(null);
 	const [toast, setToast] = useState<ToastData | null>(null);
 	const [activeCategory, setActiveCategory] = useState("All pieces");
 	const [activeFinish, setActiveFinish] = useState("All finishes");
@@ -164,7 +163,6 @@ export default function StorePage() {
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [detailImageZoomed, setDetailImageZoomed] = useState(false);
 	const [mobileCheckoutOpen, setMobileCheckoutOpen] = useState(false);
-	const feedbackTimer = useRef<number | null>(null);
 	const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Guest";
 	const initials = displayName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
 	const categoryFor = (product: Product) => product.category.includes("Earrings") ? "Earrings" : product.category === "Necklaces" ? "Necklaces" : product.category === "Maang Tikka" ? "Maang Tikka" : "Waist Chains";
@@ -309,10 +307,13 @@ export default function StorePage() {
 		setToast({ id: Date.now(), title, text, tone });
 	};
 	const dismissPrompt = React.useCallback(() => setToast(null), []);
-	const showCartFeedback = (id: number, message: string) => {
-		if (feedbackTimer.current) window.clearTimeout(feedbackTimer.current);
-		setCartFeedback(previous => ({ id, message, key: (previous?.key || 0) + 1 }));
-		feedbackTimer.current = window.setTimeout(() => setCartFeedback(null), 2200);
+	const showCartFeedback = (id: number, message: string, restoreQuantity = 0) => {
+		const product = PRODUCTS.find(item => item.id === id);
+		const name = product?.name || "This piece";
+		const base = { id: Date.now(), text: name, image: product?.image };
+		if (message === "Removed from cart") setToast({ ...base, title: "Removed from bag", tone: "removed", action: restoreQuantity > 0 ? { label: "Undo", onClick: () => setCart(prev => ({ ...prev, [id]: restoreQuantity })) } : undefined });
+		else if (message === "Stock limit reached") setToast({ ...base, title: "That\u2019s all we have", text: `Only ${STOCK_LIMIT} of this piece per order.`, tone: "info" });
+		else setToast({ ...base, title: message === "Added to cart" ? "Added to your bag" : "Bag updated", tone: "done" });
 	};
 
 	const updateQuantity = (id: number, delta: number) => setCart(prev => {
@@ -323,7 +324,7 @@ export default function StorePage() {
 			delete copy[id];
 			if (Object.values(copy).reduce((count, quantity) => count + quantity, 0) === 0) setMobileCheckoutOpen(false);
 			if (currentQuantity > 0) {
-				showCartFeedback(id, "Removed from cart");
+				showCartFeedback(id, "Removed from cart", currentQuantity);
 			}
 			return copy;
 		}
@@ -622,7 +623,7 @@ export default function StorePage() {
 		</section>
 
 		{cartItemCount === 0 && <a className="tj-float-wa" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery")}`} target="_blank" rel="noopener noreferrer" aria-label="Chat with Trendy Jewellery on WhatsApp">{waIcon}<span>Chat</span></a>}
-		{cartFeedback && <div className="cart-feedback" key={cartFeedback.key} role="status"><img src={PRODUCTS.find(product => product.id === cartFeedback.id)?.image} alt="" /><div><small>Bag update</small><span>{cartFeedback.message}</span></div></div>}
+
 		{cartItemCount > 0 && !mobileCheckoutOpen && <button className="quick-checkout-shortcut" type="button" onClick={() => setMobileCheckoutOpen(true)}><span>{cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹{total.toLocaleString("en-IN")}</span><strong>Checkout</strong></button>}
 		{selectedProduct && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="product-detail-sheet tj-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
 			<button className="detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}>×</button>
