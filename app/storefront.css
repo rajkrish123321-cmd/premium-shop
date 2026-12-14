@@ -629,3 +629,28 @@ html { scroll-padding-top: 76px; }
 
 .success-page .receipt-breakdown{display:grid;gap:6px;padding:10px 0 8px;font-size:14px;color:#6b5f57}
 .success-page .receipt-breakdown div{display:flex;justify-content:space-between;gap:12px}
+
+/* Smart toast — slides in, counts down, leaves on its own; swipe or × to close early */
+.tj-toast-wrap{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:140;display:flex;justify-content:center;padding:0 14px;pointer-events:none}
+@media(min-width:900px){.tj-toast-wrap{bottom:28px}}
+.tj-toast{position:relative;pointer-events:auto;display:flex;align-items:center;gap:12px;width:min(400px,100%);padding:12px 10px 14px 12px;border-radius:20px;overflow:hidden;
+	background:linear-gradient(135deg,rgba(43,18,33,.94),rgba(74,28,50,.94));color:#fbf3ea;border:1px solid rgba(232,196,128,.35);
+	box-shadow:0 18px 40px rgba(30,12,22,.35),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);touch-action:pan-y;cursor:grab;user-select:none}
+.tj-toast:active{cursor:grabbing}
+.tj-toast-icon{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(140deg,#f3d79b,#c4934a);color:#3d1a2e;animation:tjToastPop .5s .08s cubic-bezier(.3,1.6,.5,1) both}
+.tj-toast.is-done .tj-toast-icon{background:linear-gradient(140deg,#9be0b4,#2f9d5f);color:#fff}
+.tj-toast-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tj-toast-copy{flex:1;min-width:0;display:grid;gap:2px}
+.tj-toast-copy strong{font:600 18px/1.15 var(--font-display),Georgia,serif;letter-spacing:.2px;color:#f6dfae}
+.tj-toast-copy span{font:400 13.5px/1.35 var(--font-geist-sans),system-ui,sans-serif;color:rgba(251,243,234,.86)}
+.tj-toast-x{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:rgba(251,243,234,.8);cursor:pointer;transition:background .2s,transform .2s}
+.tj-toast-x:hover{background:rgba(255,255,255,.16)}
+.tj-toast-x:active{transform:scale(.88)}
+.tj-toast-x svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.tj-toast-timer{position:absolute;left:14px;right:14px;bottom:6px;height:2px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.tj-toast-timer span{display:block;height:100%;background:linear-gradient(90deg,#c4934a,#f3d79b);transform-origin:left;animation:tjToastTimer linear forwards}
+@keyframes tjToastTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes tjToastPop{from{transform:scale(.4) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+body:has(.mobile-checkout-drawer) .tj-toast-wrap{bottom:calc(24px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){.tj-toast-icon{animation:none}}
+@media print{.tj-toast-wrap{display:none!important}}

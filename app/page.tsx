@@ -11,6 +11,7 @@ import { motion } from "framer-motion";
 import UPICheckoutButton from "@/components/UPICheckoutButton";
 import StyleFinder from "@/components/StyleFinder";
 import LeadCapture from "@/components/LeadCapture";
+import SmartToast, { type ToastData } from "@/components/SmartToast";
 
 type ProductSpecification = { label: string; value: string };
 type Product = {
@@ -155,7 +156,7 @@ export default function StorePage() {
 	const [landmark, setLandmark] = useState("");
 	const [pincode, setPincode] = useState("");
 	const [cartFeedback, setCartFeedback] = useState<{ id: number; message: string; key: number } | null>(null);
-	const [shippingPrompt, setShippingPrompt] = useState("");
+	const [toast, setToast] = useState<ToastData | null>(null);
 	const [activeCategory, setActiveCategory] = useState("All pieces");
 	const [activeFinish, setActiveFinish] = useState("All finishes");
 	const [maxPrice, setMaxPrice] = useState(1200);
@@ -163,7 +164,6 @@ export default function StorePage() {
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [detailImageZoomed, setDetailImageZoomed] = useState(false);
 	const [mobileCheckoutOpen, setMobileCheckoutOpen] = useState(false);
-	const promptTimer = useRef<number | null>(null);
 	const feedbackTimer = useRef<number | null>(null);
 	const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Guest";
 	const initials = displayName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
@@ -271,7 +271,7 @@ export default function StorePage() {
 	const goBag = () => {
 		tapFeedback();
 		if (cartItemCount === 0) {
-			showPrompt("Your bag is empty. Tap Add to bag on any piece to start.");
+			showPrompt("Your bag is empty", "Pick a piece you love — it\u2019ll wait here for you.");
 			glideToElement(document.getElementById("collection"));
 			return;
 		}
@@ -305,15 +305,10 @@ export default function StorePage() {
 		};
 	}, [pincode]);
 
-	const showPrompt = (message: string) => {
-		setShippingPrompt(message);
-		if (promptTimer.current) window.clearTimeout(promptTimer.current);
-		promptTimer.current = window.setTimeout(() => setShippingPrompt(""), 6500);
+	const showPrompt = (title: string, text: string, tone: ToastData["tone"] = "info") => {
+		setToast({ id: Date.now(), title, text, tone });
 	};
-	const dismissPrompt = () => {
-		if (promptTimer.current) window.clearTimeout(promptTimer.current);
-		setShippingPrompt("");
-	};
+	const dismissPrompt = React.useCallback(() => setToast(null), []);
 	const showCartFeedback = (id: number, message: string) => {
 		if (feedbackTimer.current) window.clearTimeout(feedbackTimer.current);
 		setCartFeedback(previous => ({ id, message, key: (previous?.key || 0) + 1 }));
@@ -357,7 +352,7 @@ export default function StorePage() {
 	const clearCart = () => {
 		setCart({});
 		setMobileCheckoutOpen(false);
-		showPrompt("Cart cleared. You can start fresh anytime.");
+		showPrompt("Bag cleared", "Start fresh whenever you like.", "done");
 	};
 	const cartItemCount = Object.values(cart).reduce((totalCount, quantity) => totalCount + quantity, 0);
 	useEffect(() => {
@@ -371,7 +366,7 @@ export default function StorePage() {
 		}
 		const checkout = document.querySelector(".checkout-panel");
 		if (checkout) glideToElement(checkout);
-		else showPrompt("Your cart is empty. Add a piece to begin checkout.");
+		else showPrompt("Your bag is empty", "Add a piece to begin checkout.");
 	};
 	const subtotal = Object.entries(cart).reduce((acc, [id, qty]) => {
 		const product = PRODUCTS.find(p => p.id === Number(id));
@@ -398,7 +393,7 @@ export default function StorePage() {
 
 	const createPendingPhonePeOrder = async (): Promise<{ orderId: string; paymentUrl: string } | null> => {
 		if (!Object.keys(cart).length) {
-			showPrompt("Add a piece to your cart before checkout.");
+			showPrompt("Your bag is empty", "Add a piece to begin checkout.");
 			return null;
 		}
 		if (Object.keys(fieldErrors).length) {
@@ -656,7 +651,7 @@ export default function StorePage() {
 			<button type="button" className={mobileCheckoutOpen ? "is-active" : ""} onClick={goBag} aria-label={`Bag, ${cartItemCount} item${cartItemCount === 1 ? "" : "s"}`}><span className="tj-nav-icon mobile-cart-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8Z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>{cartItemCount > 0 && <b key={bagBump} className="tj-bump">{cartItemCount}</b>}</span>Bag</button>
 			<button type="button" className={accountLoading ? "is-loading" : ""} onClick={goAccount} aria-busy={accountLoading}><span className="tj-nav-icon">{accountLoading ? <span className="tj-spinner" aria-hidden="true" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>}</span>{session ? "Account" : "Log in"}</button>
 		</nav>
-		{shippingPrompt && <div className="shipping-prompt" role="alert"><div><strong>Almost ready</strong><span>{shippingPrompt}</span></div><button type="button" aria-label="Dismiss message" onClick={dismissPrompt}>Dismiss</button></div>}
+		<SmartToast toast={toast} onClose={dismissPrompt} />
 	</div>
 	{mobileCheckoutOpen && cartItemCount > 0 && <div className="ck-sheet-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMobileCheckoutOpen(false); }}>
 		<div className="mobile-checkout-drawer" role="dialog" aria-modal="true" aria-labelledby="ck-sheet-title">
