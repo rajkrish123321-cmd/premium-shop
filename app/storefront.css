@@ -665,3 +665,33 @@ body:has(.mobile-checkout-drawer) .tj-toast-wrap{bottom:calc(24px + env(safe-are
 body:has(.quick-checkout-shortcut) .tj-toast-wrap{bottom:calc(132px + env(safe-area-inset-bottom))}
 @media(min-width:900px){body:has(.quick-checkout-shortcut) .tj-toast-wrap{bottom:96px}}
 .tj .cart-feedback{display:none!important}
+
+/* Instant hand-off screen while PhonePe opens */
+.pay-handoff{box-sizing:border-box;position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:rgba(30,16,24,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:payFade .18s ease both}
+.pay-handoff-card{box-sizing:border-box;display:grid;justify-items:center;gap:8px;width:100%;max-width:330px;padding:28px 24px 22px;border-radius:24px;background:#fbf7f2;color:#1e1916;text-align:center;box-shadow:0 30px 60px rgba(30,12,22,.35);animation:payRise .32s cubic-bezier(.2,1.2,.4,1) both}
+.pay-handoff-card strong{font:600 24px/1.2 var(--font-display),Georgia,serif;color:#3d1a2e}
+.pay-handoff-card>span{font:500 14px var(--font-geist-sans),system-ui,sans-serif;color:#6b5f57}
+.pay-handoff-card small{margin-top:6px;font:12px var(--font-geist-sans),system-ui,sans-serif;color:#9a8d83}
+.pay-handoff-ring{position:relative;display:grid;place-items:center;width:72px;height:72px;margin-bottom:6px;border-radius:50%;background:radial-gradient(circle,#fff 55%,transparent 56%),conic-gradient(#c4934a 0 28%,rgba(196,147,74,.15) 28% 100%);animation:paySpin 1s linear infinite}
+.pay-handoff-ring svg{width:28px;height:28px;fill:none;stroke:#5f259f;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;animation:paySpin 1s linear infinite reverse}
+.pay-handoff-steps{display:flex;gap:6px;margin:8px 0 0;padding:0;list-style:none;font:500 11.5px var(--font-geist-sans),system-ui,sans-serif;color:#a2958b}
+.pay-handoff-steps li{white-space:nowrap;display:flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:#f1ebe4;transition:all .25s}
+.pay-handoff-steps li::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pay-handoff-steps li.is-done{background:#e6f4ec;color:#1f7a45}
+.pay-handoff-steps li.is-active{background:#f3e7d2;color:#8a5f1d}
+.pay-handoff-steps li.is-active::before{animation:payBlink .8s ease-in-out infinite}
+@keyframes payFade{from{opacity:0}to{opacity:1}}
+@keyframes payRise{from{transform:translateY(16px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes paySpin{to{transform:rotate(360deg)}}
+@keyframes payBlink{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.pay-handoff-ring,.pay-handoff-ring svg{animation-duration:3s}}
+
+/* Site-first help: a quiet help button instead of a big green WhatsApp pill */
+.tj-help{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:35;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fbf7f2;border:1px solid rgba(61,26,46,.18);box-shadow:0 8px 20px rgba(30,12,22,.14);color:#3d1a2e;transition:transform .2s}
+.tj-help:active{transform:scale(.9)}
+.tj-help svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:900px){.tj-help{bottom:24px}}
+body:has(.mobile-checkout-drawer) .tj-help,body:has(.tj-toast) .tj-help{display:none}
+.tj-detail-help{margin:12px 0 0;font:14px var(--font-geist-sans),system-ui,sans-serif;color:#6b5f57}
+.tj-detail-help a{color:#7a1f33;font-weight:600;text-underline-offset:3px}
+@media print{.tj-help,.pay-handoff{display:none!important}}

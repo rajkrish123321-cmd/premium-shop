@@ -315,3 +315,8 @@ export async function getRefundByMerchantId(merchantRefundId: string) {
   `;
   return rows[0] as { merchant_refund_id: string; order_id: string; amount_paise: number; status: string } | undefined;
 }
+// Wakes the database (Neon sleeps when idle) so the real checkout insert is fast.
+export async function pingDatabase() {
+  requireDatabase();
+  await sql`select 1`;
+}

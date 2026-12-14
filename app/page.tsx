@@ -58,7 +58,6 @@ const PRODUCT_FINISHES = ["All finishes", "Oxidised", "Kundan", "Stone"];
 const STOCK_LIMIT = 30;
 const CART_STORAGE_KEY = "trendy-jewellery-cart-v1";
 const WHATSAPP_NUMBER = "919279566257";
-const whatsappOrderLink = (product: Product) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Trendy Jewellery, I want to order: ${product.name} (₹${product.price.toLocaleString("en-IN")}). Is it available?`)}`;
 const ORGANIZATION_DATA = {
 	"@context": "https://schema.org",
 	"@type": "Organization",
@@ -356,6 +355,20 @@ export default function StorePage() {
 		showPrompt("Bag cleared", "Start fresh whenever you like.", "done");
 	};
 	const cartItemCount = Object.values(cart).reduce((totalCount, quantity) => totalCount + quantity, 0);
+	// Wake the payment server as soon as checkout is in sight, so "Pay" opens PhonePe quickly.
+	const lastWarm = useRef(0);
+	useEffect(() => {
+		if (cartItemCount === 0) return;
+		const warm = () => {
+			if (Date.now() - lastWarm.current < 4 * 60 * 1000) return;
+			lastWarm.current = Date.now();
+			fetch("/api/checkout", { cache: "no-store" }).catch(() => { lastWarm.current = 0; });
+		};
+		warm();
+		const interval = window.setInterval(warm, 4 * 60 * 1000 + 1000);
+		return () => window.clearInterval(interval);
+	}, [cartItemCount > 0, mobileCheckoutOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
 	useEffect(() => {
 		if (cartItemCount > lastCount.current) setBagBump(value => value + 1);
 		lastCount.current = cartItemCount;
@@ -501,10 +514,9 @@ export default function StorePage() {
 			<UPICheckoutButton amount={total} onPaymentInitiated={createPendingPhonePeOrder} />
 			<p className="ck-trust"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Secure payment on PhonePe: UPI, cards, net banking or wallet. Your order is confirmed after payment.</p>
 		</div>
-		<ul className="ck-assure"><li>14-day returns</li><li>Purchase certificate</li><li><a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, I need help with my order.")}`} target="_blank" rel="noopener noreferrer">Help on WhatsApp</a></li></ul>
+		<ul className="ck-assure"><li>14-day returns</li><li>Purchase certificate</li><li><a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, I need help with my order.")}`} target="_blank" rel="noopener noreferrer">Need help? Message us</a></li></ul>
 	</aside>;
 
-	const waIcon = <svg viewBox="0 0 24 24" aria-hidden="true" className="tj-wa-icon"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.8.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z" /></svg>;
 	const productCard = (product: Product) => {
 		const quantity = cart[product.id] || 0;
 		const openDetail = () => { setDetailImageZoomed(false); setSelectedProduct(product); };
@@ -520,7 +532,6 @@ export default function StorePage() {
 				<p className="tj-price">₹{product.price.toLocaleString("en-IN")} <span className="tj-price-note">Free delivery</span></p>
 				<div className="tj-card-actions">
 					<button className="tj-btn tj-btn-dark" type="button" onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>{quantity ? `In bag · ${quantity}` : "Add to bag"}</button>
-					<a className="tj-btn-icon tj-wa" href={whatsappOrderLink(product)} target="_blank" rel="noopener noreferrer" aria-label={`Order ${product.name} on WhatsApp`}>{waIcon}</a>
 				</div>
 			</div>
 		</motion.article>;
@@ -545,7 +556,7 @@ export default function StorePage() {
 				<p className="tj-eyebrow">The wedding &amp; festive edit</p>
 				<h1>Heirloom looks, everyday prices.</h1>
 				<p>Hand-finished oxidised, kundan and stone jewellery from Chas, Bokaro. From ₹52, delivered anywhere in India.</p>
-				<div className="tj-hero-actions"><a className="tj-btn tj-btn-dark tj-btn-lg" href="#collection">Shop the collection</a><a className="tj-btn tj-btn-wa tj-btn-lg" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, please share your latest designs.")}`} target="_blank" rel="noopener noreferrer">{waIcon} Order on WhatsApp</a></div>
+				<div className="tj-hero-actions"><a className="tj-btn tj-btn-dark tj-btn-lg" href="#collection">Shop the collection</a><a className="tj-btn tj-btn-light tj-btn-lg" href="#style-finder">Find my style</a></div>
 			</div>
 		</section>
 
@@ -592,7 +603,7 @@ export default function StorePage() {
 		</section>
 
 		<div className="tj-section tj-narrow">
-			<StyleFinder products={PRODUCTS} whatsappNumber={WHATSAPP_NUMBER} onAdd={addToCart} />
+			<StyleFinder products={PRODUCTS} onAdd={addToCart} />
 		</div>
 
 		<section className="tj-section tj-story" aria-labelledby="story-title">
@@ -605,7 +616,7 @@ export default function StorePage() {
 			</div>
 		</section>
 
-		<div className="tj-section tj-narrow"><LeadCapture whatsappNumber={WHATSAPP_NUMBER} /></div>
+		<div className="tj-section tj-narrow"><LeadCapture /></div>
 
 		<section className="tj-section tj-policies" id="returns" aria-labelledby="customer-policies-title">
 			<h2 id="customer-policies-title" className="tj-h2">Your purchase, thoughtfully covered</h2>
@@ -622,7 +633,7 @@ export default function StorePage() {
 			<a className="tj-btn tj-btn-dark" href="https://www.instagram.com/trendyjewellery777/" target="_blank" rel="noopener noreferrer">@trendyjewellery777</a>
 		</section>
 
-		{cartItemCount === 0 && <a className="tj-float-wa" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery")}`} target="_blank" rel="noopener noreferrer" aria-label="Chat with Trendy Jewellery on WhatsApp">{waIcon}<span>Chat</span></a>}
+		{cartItemCount === 0 && <a className="tj-help" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, I have a question.")}`} target="_blank" rel="noopener noreferrer" aria-label="Need help? Message us"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" /><path d="M8.5 9.5h7M8.5 12.5h4.5" /></svg></a>}
 
 		{cartItemCount > 0 && !mobileCheckoutOpen && <button className="quick-checkout-shortcut" type="button" onClick={() => setMobileCheckoutOpen(true)}><span>{cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹{total.toLocaleString("en-IN")}</span><strong>Checkout</strong></button>}
 		{selectedProduct && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="product-detail-sheet tj-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
@@ -640,8 +651,8 @@ export default function StorePage() {
 				<div className="tj-detail-actions">
 					<button className="tj-btn tj-btn-dark tj-btn-lg" type="button" onClick={() => addToCart(selectedProduct.id)} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Add to bag</button>
 					<button className="tj-btn tj-btn-light tj-btn-lg" type="button" onClick={() => { setSelectedProduct(null); buyProductNow(selectedProduct.id); }} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Buy now</button>
-					<a className="tj-btn tj-btn-wa tj-btn-lg tj-span-2" href={whatsappOrderLink(selectedProduct)} target="_blank" rel="noopener noreferrer">{waIcon} Order on WhatsApp</a>
 				</div>
+				<p className="tj-detail-help">Questions about this piece? <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Trendy Jewellery, I have a question about ${selectedProduct.name}.`)}`} target="_blank" rel="noopener noreferrer">Ask us</a></p>
 				{(() => { const pair = PRODUCTS.find(item => item.id === PAIRS_WITH[selectedProduct.id]); if (!pair) return null; const inBag = (cart[pair.id] || 0) > 0; return <div className="tj-pair"><img src={pair.image} alt="" /><div><small>Complete the look</small><strong>{pair.name}</strong><span>₹{pair.price.toLocaleString("en-IN")}</span></div><button type="button" className="tj-btn tj-btn-light" onClick={() => addToCart(pair.id)} disabled={inBag}>{inBag ? "In bag" : "Add"}</button></div>; })()}
 				<div className="product-details">{selectedProduct.specifications ? selectedProduct.specifications.map(specification => <p key={specification.label}><strong>{specification.label}</strong>{specification.value}</p>) : <><p><strong>How to wear</strong>{selectedProduct.use}</p><p><strong>Wear</strong>{selectedProduct.wear}</p><p><strong>Finish &amp; detail</strong>{selectedProduct.quality}</p></>}<p><strong>Care</strong>Keep away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p><p><strong>Returns</strong>14-day return, replacement or refund.</p></div>
 			</div>

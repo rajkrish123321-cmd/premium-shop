@@ -14,7 +14,6 @@ type FinderProduct = {
 
 type StyleFinderProps = {
 	products: FinderProduct[];
-	whatsappNumber: string;
 	onAdd: (id: number) => void;
 };
 
@@ -30,7 +29,7 @@ const BUDGETS = [
 	{ label: "Any budget", max: Number.POSITIVE_INFINITY },
 ];
 
-export default function StyleFinder({ products, whatsappNumber, onAdd }: StyleFinderProps) {
+export default function StyleFinder({ products, onAdd }: StyleFinderProps) {
 	const [occasion, setOccasion] = useState<string | null>(null);
 	const [budget, setBudget] = useState<number | null>(null);
 
@@ -41,21 +40,23 @@ export default function StyleFinder({ products, whatsappNumber, onAdd }: StyleFi
 		return (inBudget.length ? inBudget : [...fits].sort((a, b) => a.price - b.price).slice(0, 2)).slice(0, 4);
 	})();
 
-	const budgetLabel = BUDGETS.find(option => option.max === budget)?.label.toLowerCase() || "";
-	const whatsappMessage = occasion && picks.length
-		? `Hi Trendy Jewellery, I used your style finder (${occasion}, ${budgetLabel}). I like: ${picks.map(product => product.name).join(", ")}. Can you help me complete the look?`
-		: "";
+	const [addedAll, setAddedAll] = useState(false);
+	const addAll = () => {
+		picks.forEach(product => onAdd(product.id));
+		setAddedAll(true);
+	};
 
 	const reset = () => {
 		setOccasion(null);
 		setBudget(null);
+		setAddedAll(false);
 	};
 
 	return <section className="style-finder" id="style-finder" aria-labelledby="style-finder-title">
 		<div className="style-finder-intro">
 			<p className="section-kicker">Style finder</p>
 			<h2 id="style-finder-title">Not sure what suits the occasion?</h2>
-			<p>Answer two quick questions and we&apos;ll pick pieces for you. Send your picks on WhatsApp and we&apos;ll help you complete the look.</p>
+			<p>Answer two quick questions and we&apos;ll pick pieces for you.</p>
 		</div>
 		<div className="style-finder-card">
 			{!occasion && <>
@@ -75,10 +76,10 @@ export default function StyleFinder({ products, whatsappNumber, onAdd }: StyleFi
 					<img src={product.image} alt={product.name} />
 					<strong>{product.name}</strong>
 					<span>₹{product.price.toLocaleString("en-IN")}</span>
-					<button type="button" className="product-add-button" onClick={() => onAdd(product.id)}>Add to cart</button>
+					<button type="button" className="product-add-button" onClick={() => onAdd(product.id)}>Add to bag</button>
 				</article>)}</div>
 				<div className="style-finder-actions">
-					<a className="product-whatsapp" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`} target="_blank" rel="noopener noreferrer">Send my picks on WhatsApp</a>
+					{picks.length > 1 && <button type="button" className="product-buy-button" onClick={addAll} disabled={addedAll}>{addedAll ? "All added to your bag ✓" : `Add all ${picks.length} to bag · ₹${picks.reduce((sum, product) => sum + product.price, 0).toLocaleString("en-IN")}`}</button>}
 					<button type="button" className="style-finder-reset" onClick={reset}>Start again</button>
 				</div>
 			</>}

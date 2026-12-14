@@ -1,9 +1,21 @@
 import { siteUrl } from "@/lib/site-url";
 import { NextResponse } from "next/server";
 
-import { createPendingOrder } from "@/lib/neon";
+import { createPendingOrder, pingDatabase } from "@/lib/neon";
 import { createPhonePePayment, getPhonePeAccessToken } from "@/lib/phonepe";
 import { getCartPricing } from "@/lib/store-pricing";
+
+// Warm-up: the shop calls this as soon as someone opens checkout, so by the time
+// they tap Pay the server, database and PhonePe login are already awake.
+export async function GET() {
+  const started = Date.now();
+  const timed = async (work: () => Promise<unknown>) => {
+    const t = Date.now();
+    try { await work(); return Date.now() - t; } catch { return -1; }
+  };
+  const [databaseMs, phonePeMs] = await Promise.all([timed(pingDatabase), timed(getPhonePeAccessToken)]);
+  return NextResponse.json({ ok: true, databaseMs, phonePeMs, totalMs: Date.now() - started }, { headers: { "Cache-Control": "no-store" } });
+}
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

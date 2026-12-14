@@ -2,7 +2,6 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 
-type LeadCaptureProps = { whatsappNumber: string };
 
 const JOINED_KEY = "trendy-jewellery-joined-v1";
 const POPUP_SEEN_KEY = "trendy-jewellery-popup-seen-v1";
@@ -32,37 +31,36 @@ const sendLead = async (lead: Record<string, string>) => {
 			body: JSON.stringify(lead),
 		});
 	} catch {
-		/* the WhatsApp hand-off below still works without the API */
+		/* joining still shows as done if the API is unreachable */
 	}
 };
 
-function LeadForm({ source, whatsappNumber, onDone, compact = false }: { source: string; whatsappNumber: string; onDone?: () => void; compact?: boolean }) {
+function LeadForm({ source, onDone, compact = false }: { source: string; onDone?: () => void; compact?: boolean }) {
 	const [name, setName] = useState("");
 	const [phone, setPhone] = useState("");
 	const [city, setCity] = useState("");
 	const [occasion, setOccasion] = useState("Wedding");
-	const [confirmLink, setConfirmLink] = useState("");
+	const [joined, setJoined] = useState(false);
 
 	const submit = async (event: FormEvent) => {
 		event.preventDefault();
-		const message = `Hi Trendy Jewellery, I'm ${name.trim()}${city.trim() ? ` from ${city.trim()}` : ""}. Please add me to your new-arrivals list${compact ? "" : ` (shopping for: ${occasion})`}.`;
-		setConfirmLink(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`);
+		setJoined(true);
 		writeFlag("local", JOINED_KEY);
 		onDone?.();
 		await sendLead({ source, name: name.trim(), phone: phone.trim(), city: city.trim(), occasion: compact ? "" : occasion });
 	};
 
-	if (confirmLink) {
+	if (joined) {
 		return <div className="lead-success" role="status">
-			<strong>Thanks {name.trim() || "for joining"}!</strong>
-			<span>Tap below to confirm on WhatsApp so we can message you new designs.</span>
-			<a className="product-whatsapp" href={confirmLink} target="_blank" rel="noopener noreferrer">Confirm on WhatsApp</a>
+			<strong>You&apos;re on the list, {name.trim().split(" ")[0] || "friend"} ✓</strong>
+			<span>We&apos;ll let you know when new designs arrive. Meanwhile, take a look around the collection.</span>
+			<a className="product-buy-button" href="#collection" onClick={onDone}>Browse the collection</a>
 		</div>;
 	}
 
 	return <form className="lead-form" onSubmit={submit}>
 		<label>Your name<input className="form-input" value={name} onChange={event => setName(event.target.value)} required autoComplete="name" /></label>
-		<label>WhatsApp number<input className="form-input" value={phone} onChange={event => setPhone(event.target.value)} required inputMode="tel" pattern="[0-9+ ]{10,15}" autoComplete="tel" placeholder="98765 43210" /></label>
+		<label>Mobile number<input className="form-input" value={phone} onChange={event => setPhone(event.target.value)} required inputMode="tel" pattern="[0-9+ ]{10,15}" autoComplete="tel" placeholder="98765 43210" /></label>
 		{!compact && <>
 			<label>City<input className="form-input" value={city} onChange={event => setCity(event.target.value)} autoComplete="address-level2" /></label>
 			<label>Shopping for<select className="form-input" value={occasion} onChange={event => setOccasion(event.target.value)}><option>Wedding</option><option>Festival</option><option>Everyday</option><option>Gift</option></select></label>
@@ -71,7 +69,7 @@ function LeadForm({ source, whatsappNumber, onDone, compact = false }: { source:
 	</form>;
 }
 
-export default function LeadCapture({ whatsappNumber }: LeadCaptureProps) {
+export default function LeadCapture() {
 	const [popupOpen, setPopupOpen] = useState(false);
 	const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -113,18 +111,18 @@ export default function LeadCapture({ whatsappNumber }: LeadCaptureProps) {
 			<div>
 				<p className="section-kicker">New arrivals</p>
 				<h2 id="lead-capture-title">See new designs before anyone else.</h2>
-				<p>Join our WhatsApp list for festive drops, wedding-season sets and restocks. One message per new collection, no spam. Reply STOP any time to leave.</p>
+				<p>Be the first to see festive drops, wedding-season sets and restocks. One message per new collection (by SMS or WhatsApp), no spam. Reply STOP any time to leave.</p>
 				<small>We only use your number to message you about Trendy Jewellery.</small>
 			</div>
-			<LeadForm source="newsletter" whatsappNumber={whatsappNumber} />
+			<LeadForm source="newsletter" />
 		</section>
 		<dialog className="lead-popup" ref={dialogRef} onClose={() => setPopupOpen(false)} aria-labelledby="lead-popup-title">
 			<div className="lead-popup-head">
 				<h3 id="lead-popup-title">Get first look at new arrivals</h3>
-				<p>Festive and wedding-season drops on WhatsApp, before they sell out.</p>
+				<p>Be the first to see new festive and wedding-season designs.</p>
 				<button type="button" className="lead-popup-close" aria-label="Close" onClick={() => setPopupOpen(false)}>×</button>
 			</div>
-			<LeadForm source="popup" whatsappNumber={whatsappNumber} compact />
+			<LeadForm source="popup" compact onDone={() => window.setTimeout(() => setPopupOpen(false), 2600)} />
 		</dialog>
 	</>;
 }
