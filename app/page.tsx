@@ -631,6 +631,18 @@ export default function StorePage() {
 			</div>
 		</section>
 
+		<section className="tj-section tj-motion" aria-labelledby="motion-title">
+			<div className="tj-motion-frame">
+				<video src="/reels/jhumka-edit.mp4" poster="/reels/jhumka-edit.jpg" autoPlay muted loop playsInline preload="metadata" aria-label="A woman in a pink kurta showing oxidised jhumkas in warm window light" />
+			</div>
+			<div className="tj-motion-copy">
+				<p className="tj-kicker">In motion</p>
+				<h2 id="motion-title" className="tj-h2">The oxidised jhumka edit</h2>
+				<p>Silver-tone jhumkas that catch the light every time you turn. Pair them with a bright kurta for festive days, or a plain white one for every day.</p>
+				<button type="button" className="tj-btn tj-btn-dark tj-btn-lg" onClick={() => shopBy({ finish: "Oxidised" })}>Shop oxidised pieces</button>
+			</div>
+		</section>
+
 		<div className="tj-section tj-narrow">
 			<StyleFinder products={PRODUCTS} onAdd={addToCart} />
 		</div>
