@@ -6,6 +6,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 
+const GOOGLE_ADS_PURCHASE = "AW-18632835915/4OEOCP787cwdEMuG6rRF";
+
 type Receipt = {
 	orderId: string;
 	customerName: string;
@@ -72,6 +74,24 @@ function SuccessContent() {
 	}, [paymentStatus]);
 
 	// After a confirmed payment: show the receipt, then return to the shop after a visible countdown the customer can stop.
+	// Tell Google Ads about the sale once per order, so the ad campaign can learn who buys.
+	useEffect(() => {
+		if (paymentStatus !== "paid" || !receipt) return;
+		const key = `gads-reported-${receipt.orderId}`;
+		try { if (window.localStorage.getItem(key)) return; } catch { /* storage blocked: still report once per page view */ }
+		const report = () => {
+			const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+			if (!gtag) return false;
+			gtag("event", "conversion", { send_to: GOOGLE_ADS_PURCHASE, value: receipt.amount, currency: "INR", transaction_id: receipt.orderId });
+			try { window.localStorage.setItem(key, "1"); } catch { /* ignore */ }
+			return true;
+		};
+		if (report()) return;
+		const timer = window.setInterval(() => { if (report()) window.clearInterval(timer); }, 500);
+		const stop = window.setTimeout(() => window.clearInterval(timer), 10000);
+		return () => { window.clearInterval(timer); window.clearTimeout(stop); };
+	}, [paymentStatus, receipt]);
+
 	useEffect(() => {
 		if (paymentStatus !== "paid" || !receipt) return;
 		setRedirectIn(15);

@@ -8,6 +8,7 @@ import { Providers } from "@/components/providers";
 import StoreFooter from "@/components/StoreFooter";
 
 const GTM_ID = "GTM-K6RQ2JWM";
+const GOOGLE_ADS_ID = "AW-18632835915";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -54,6 +55,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* Google Tag Manager (Google Ads conversion tracking) */}
+        {/* Google Ads tag: remembers which ad a visitor came from so a later purchase can be credited to it */}
+        <Script src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ADS_ID}`} strategy="afterInteractive" />
+        <Script id="google-ads" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}window.gtag=gtag;gtag('js',new Date());gtag('config','${GOOGLE_ADS_ID}');`}</Script>
         <Script id="gtm" strategy="afterInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
