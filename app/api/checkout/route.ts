@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     const address = typeof body?.address === "string" ? body.address.trim() : "";
     const pincode = typeof body?.pincode === "string" ? body.pincode.trim() : "";
     const cart = body?.cart ?? {};
+    const giftNote = typeof body?.giftNote === "string" ? body.giftNote.replace(/\s+/g, " ").trim().slice(0, 150) : "";
     const submittedUserId = typeof body?.userId === "string" ? body.userId.trim() : "";
     const userId = submittedUserId || null;
 
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
         customerName: name,
         customerPhone: phone,
         customerEmail: email,
-        shippingAddress: address,
+        shippingAddress: giftNote && pricing.cart["gift-wrap"] ? `${address}\n\nGift note for the card: ${giftNote}` : address,
         pincode,
         cartItems: pricing.cart,
         totalAmount: pricing.total,

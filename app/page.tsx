@@ -30,12 +30,12 @@ type Product = {
 };
 
 const PRODUCTS: Product[] = [
-	{ id: 1, name: "Akruti Oxidised Damini Maangtikka", category: "Maang Tikka", finish: "Oxidised", price: Math.round(428 * 1.4), image: "/item1.jpg", editorialImage: "/item1-alt.jpg", desc: "A traditional oxidised-finish damini maang tikka that brings graceful detail to festive and wedding hairstyles.", use: "Style along the hair parting with a saree, lehenga or other traditional outfit.", wear: "Occasional wear · weddings, Navratri and celebrations.", quality: "Decorative damini design with an oxidised-plated finish." },
-	{ id: 2, name: "Etnico Kundan Kamarband", category: "Waist Chains", finish: "Kundan", price: Math.round(304 * 1.4), image: "/item2.jpg", editorialImage: "/item2-alt.jpg", desc: "A Kundan waist chain with pearl drops for wedding and festive looks.", use: "Wear around the waist over a saree, lehenga or bridal outfit; adjust the hook and chain for a comfortable fit.", wear: "Ideal for weddings, festive celebrations, grand functions and bridal wear.", quality: "Traditional royal Kundan work with intricate floral and geometric motifs.", specifications: [{ label: "Design", value: "Traditional royal Kundan work with intricate floral and geometric motifs." }, { label: "Material", value: "High-quality alloy base with premium gold-tone plating." }, { label: "Embellishments", value: "Sparkling Kundan stones with faux pearl and bead drops." }, { label: "Closure", value: "Adjustable hook and chain for a comfortable fit." }, { label: "Occasion", value: "Weddings, festive celebrations, grand functions and bridal wear." }] },
-	{ id: 3, name: "Palak Art Austrian Stone Necklace", category: "Necklaces", finish: "Stone", price: Math.round(840 * 1.4), image: "/item3.jpg", editorialImage: "/item3-alt.jpg", desc: "A statement necklace with Austrian-style stones, pearls and bead accents.", use: "Wear at the neckline to finish festive outfits, party looks and special-occasion styles.", wear: "Occasional wear · parties, ceremonies and celebrations.", quality: "Austrian-style stones with pearl and bead accents." },
-	{ id: 4, name: "Maharani Oxidised Stone Jhumki", category: "Jhumki Earrings", finish: "Oxidised", price: Math.round(218 * 1.4), image: "/item4.jpg", editorialImage: "/item4-alt.jpg", desc: "Oxidised-look jhumkis with pota stones and pearl drops.", use: "Pair with ethnic outfits; fasten gently through the ear piercing.", wear: "Occasional wear · festive days and evening events.", quality: "Oxidised-look jhumki with pota stones and pearl drops." },
-	{ id: 5, name: "Darshana Oxidised Dangler (Type A)", category: "Dangler Earrings", finish: "Oxidised", price: Math.round(55 * 1.4), image: "/item5.jpg", editorialImage: "/item5-alt.jpg", desc: "Classic oxidised-finish danglers for everyday and traditional looks.", use: "Add a statement finish to everyday outfits, kurtas or traditional occasionwear.", wear: "Regular or occasional wear · style to suit your day.", quality: "Classic dangler shape with an oxidised-plated finish." },
-	{ id: 6, name: "Darshana Oxidised Dangler (Type B)", category: "Dangler Earrings", finish: "Oxidised", price: Math.round(37 * 1.4), image: "/item6.jpg", editorialImage: "/item6-alt.jpg", desc: "Lightweight oxidised-look danglers for easy daily styling.", use: "A lightweight pair for everyday outfits and easy styling.", wear: "Regular wear · suitable for daily outings.", quality: "Lightweight design with an oxidised-plated finish." },
+	{ id: 1, name: "Akruti Oxidised Damini Maangtikka", category: "Maang Tikka", finish: "Oxidised", price: 617, image: "/item1.jpg", editorialImage: "/item1-alt.jpg", desc: "A traditional oxidised-finish damini maang tikka that brings graceful detail to festive and wedding hairstyles.", use: "Style along the hair parting with a saree, lehenga or other traditional outfit.", wear: "Occasional wear · weddings, Navratri and celebrations.", quality: "Decorative damini design with an oxidised-plated finish." },
+	{ id: 2, name: "Etnico Kundan Kamarband", category: "Waist Chains", finish: "Kundan", price: 439, image: "/item2.jpg", editorialImage: "/item2-alt.jpg", desc: "A Kundan waist chain with pearl drops for wedding and festive looks.", use: "Wear around the waist over a saree, lehenga or bridal outfit; adjust the hook and chain for a comfortable fit.", wear: "Ideal for weddings, festive celebrations, grand functions and bridal wear.", quality: "Traditional royal Kundan work with intricate floral and geometric motifs.", specifications: [{ label: "Design", value: "Traditional royal Kundan work with intricate floral and geometric motifs." }, { label: "Material", value: "High-quality alloy base with premium gold-tone plating." }, { label: "Embellishments", value: "Sparkling Kundan stones with faux pearl and bead drops." }, { label: "Closure", value: "Adjustable hook and chain for a comfortable fit." }, { label: "Occasion", value: "Weddings, festive celebrations, grand functions and bridal wear." }] },
+	{ id: 3, name: "Palak Art Austrian Stone Necklace", category: "Necklaces", finish: "Stone", price: 1211, image: "/item3.jpg", editorialImage: "/item3-alt.jpg", desc: "A statement necklace with Austrian-style stones, pearls and bead accents.", use: "Wear at the neckline to finish festive outfits, party looks and special-occasion styles.", wear: "Occasional wear · parties, ceremonies and celebrations.", quality: "Austrian-style stones with pearl and bead accents." },
+	{ id: 4, name: "Maharani Oxidised Stone Jhumki", category: "Jhumki Earrings", finish: "Oxidised", price: 314, image: "/item4.jpg", editorialImage: "/item4-alt.jpg", desc: "Oxidised-look jhumkis with pota stones and pearl drops.", use: "Pair with ethnic outfits; fasten gently through the ear piercing.", wear: "Occasional wear · festive days and evening events.", quality: "Oxidised-look jhumki with pota stones and pearl drops." },
+	{ id: 5, name: "Darshana Oxidised Dangler (Type A)", category: "Dangler Earrings", finish: "Oxidised", price: 79, image: "/item5.jpg", editorialImage: "/item5-alt.jpg", desc: "Classic oxidised-finish danglers for everyday and traditional looks.", use: "Add a statement finish to everyday outfits, kurtas or traditional occasionwear.", wear: "Regular or occasional wear · style to suit your day.", quality: "Classic dangler shape with an oxidised-plated finish." },
+	{ id: 6, name: "Darshana Oxidised Dangler (Type B)", category: "Dangler Earrings", finish: "Oxidised", price: 54, image: "/item6.jpg", editorialImage: "/item6-alt.jpg", desc: "Lightweight oxidised-look danglers for easy daily styling.", use: "A lightweight pair for everyday outfits and easy styling.", wear: "Regular wear · suitable for daily outings.", quality: "Lightweight design with an oxidised-plated finish." },
 ];
 
 const PRODUCT_CATEGORIES = ["All pieces", "Maang Tikka", "Earrings", "Necklaces", "Waist Chains"];
@@ -58,6 +58,8 @@ const PRODUCT_FINISHES = ["All finishes", "Oxidised", "Kundan", "Stone"];
 const STOCK_LIMIT = 30;
 const CART_STORAGE_KEY = "trendy-jewellery-cart-v1";
 const WHATSAPP_NUMBER = "919279566257";
+const GIFT_WRAP_PRICE = 39;
+const GIFT_CHOCOLATE_PRICE = 53;
 const ORGANIZATION_DATA = {
 	"@context": "https://schema.org",
 	"@type": "Organization",
@@ -162,6 +164,9 @@ export default function StorePage() {
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [detailImageZoomed, setDetailImageZoomed] = useState(false);
 	const [mobileCheckoutOpen, setMobileCheckoutOpen] = useState(false);
+	const [giftWrap, setGiftWrap] = useState(false);
+	const [giftChocolate, setGiftChocolate] = useState(false);
+	const [giftNote, setGiftNote] = useState("");
 	const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Guest";
 	const initials = displayName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
 	const categoryFor = (product: Product) => product.category.includes("Earrings") ? "Earrings" : product.category === "Necklaces" ? "Necklaces" : product.category === "Maang Tikka" ? "Maang Tikka" : "Waist Chains";
@@ -386,8 +391,11 @@ export default function StorePage() {
 		const product = PRODUCTS.find(p => p.id === Number(id));
 		return acc + (product ? product.price * qty : 0);
 	}, 0);
-	const igst = Math.round(subtotal * 0.03);
-	const total = subtotal + igst;
+	// Prices already include GST. Gift extras are optional; chocolate only comes with gift wrap.
+	const giftWrapCost = giftWrap ? GIFT_WRAP_PRICE : 0;
+	const giftChocolateCost = giftWrap && giftChocolate ? GIFT_CHOCOLATE_PRICE : 0;
+	const total = subtotal + giftWrapCost + giftChocolateCost;
+	const gstIncluded = Math.round((subtotal - subtotal / 1.03 + giftWrapCost - giftWrapCost / 1.18 + giftChocolateCost - giftChocolateCost / 1.05) * 100) / 100;
 	const phoneDigits = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
 	const fieldErrors: Record<string, string> = {};
 	if (name.trim().length < 2) fieldErrors.name = "Enter your full name";
@@ -435,7 +443,8 @@ export default function StorePage() {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
-					cart,
+					cart: { ...cart, ...(giftWrap ? { "gift-wrap": 1 } : {}), ...(giftWrap && giftChocolate ? { "dairy-milk": 1 } : {}) },
+					giftNote: giftWrap ? giftNote : "",
 					name,
 					email,
 					phone,
@@ -500,13 +509,33 @@ export default function StorePage() {
 			</div>
 			<div className="ck-field"><label htmlFor={`${id || "sheet"}-alt`}>Alternate mobile <em>optional</em></label><div className="ck-input"><input id={`${id || "sheet"}-alt`} type="tel" inputMode="numeric" value={altPhone} onChange={event => setAltPhone(event.target.value)} /></div></div>
 		</section>
+		<section className={`ck-block ck-gift${giftWrap ? " is-on" : ""}`} aria-labelledby={`${id || "drawer"}-gift`}>
+			<label className="ck-gift-main">
+				<span className="ck-gift-art" aria-hidden="true"><img src="/gift-wrap.png" alt="" width={56} height={56} /></span>
+				<span className="ck-gift-copy"><strong id={`${id || "drawer"}-gift`}>Make it a gift</strong><small>Gift box, satin ribbon and a handwritten card · ₹{GIFT_WRAP_PRICE}</small></span>
+				<input type="checkbox" className="ck-switch" checked={giftWrap} onChange={event => { setGiftWrap(event.target.checked); if (!event.target.checked) setGiftChocolate(false); }} />
+			</label>
+			{giftWrap && <div className="ck-gift-more">
+				<label className="ck-gift-choc">
+					<input type="checkbox" checked={giftChocolate} onChange={event => setGiftChocolate(event.target.checked)} />
+					<img src="/gift-chocolate.png" alt="" width={40} height={40} />
+					<span><strong>Add a Dairy Milk (46 g)</strong><small>Tucked inside the box · ₹{GIFT_CHOCOLATE_PRICE}</small></span>
+				</label>
+				<label className="ck-gift-note">Message for the card <em>optional</em>
+					<textarea value={giftNote} maxLength={150} rows={2} onChange={event => setGiftNote(event.target.value)} placeholder="Happy birthday, Didi! ✨" />
+					<small>{150 - giftNote.length} characters left · we never put the price inside</small>
+				</label>
+			</div>}
+		</section>
 		<section className="ck-block" aria-labelledby={`${id || "drawer"}-pay`}>
 			<h3 id={`${id || "drawer"}-pay`}>Payment</h3>
 			<div className="ck-summary">
 				<p><span>Subtotal ({cartItemCount} item{cartItemCount === 1 ? "" : "s"})</span><span>₹{subtotal.toLocaleString("en-IN")}</span></p>
+				{giftWrap && <p><span>Gift wrap</span><span>₹{GIFT_WRAP_PRICE}</span></p>}
+				{giftWrap && giftChocolate && <p><span>Dairy Milk (46 g)</span><span>₹{GIFT_CHOCOLATE_PRICE}</span></p>}
 				<p><span>Delivery</span><span className="ck-free">Free</span></p>
-				<p><span>IGST (3%)</span><span>₹{igst.toLocaleString("en-IN")}</span></p>
 				<p className="ck-total"><span>Total</span><strong>₹{total.toLocaleString("en-IN")}</strong></p>
+				<p className="ck-gst-note"><span>Includes GST of ₹{gstIncluded.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></p>
 			</div>
 		</section>
 		<div className="ck-pay">
@@ -529,7 +558,7 @@ export default function StorePage() {
 			<div className="tj-card-body">
 				<span className="tj-card-cat">{product.finish} · {product.category}</span>
 				<h3><button type="button" onClick={openDetail}>{product.name}</button></h3>
-				<p className="tj-price">₹{product.price.toLocaleString("en-IN")} <span className="tj-price-note">Free delivery</span></p>
+				<p className="tj-price">₹{product.price.toLocaleString("en-IN")} <span className="tj-price-note">incl. GST · free delivery</span></p>
 				<div className="tj-card-actions">
 					<button className="tj-btn tj-btn-dark" type="button" onClick={() => addToCart(product.id)} disabled={quantity >= STOCK_LIMIT}>{quantity ? `In bag · ${quantity}` : "Add to bag"}</button>
 				</div>
@@ -555,7 +584,7 @@ export default function StorePage() {
 			<div className="tj-hero-copy">
 				<p className="tj-eyebrow">The wedding &amp; festive edit</p>
 				<h1>Heirloom looks, everyday prices.</h1>
-				<p>Hand-finished oxidised, kundan and stone jewellery from Chas, Bokaro. From ₹52, delivered anywhere in India.</p>
+				<p>Hand-finished oxidised, kundan and stone jewellery from Chas, Bokaro. From ₹54 including GST, delivered free anywhere in India.</p>
 				<div className="tj-hero-actions"><a className="tj-btn tj-btn-dark tj-btn-lg" href="#collection">Shop the collection</a><a className="tj-btn tj-btn-light tj-btn-lg" href="#style-finder">Find my style</a></div>
 			</div>
 		</section>
@@ -602,6 +631,18 @@ export default function StorePage() {
 			</div>
 		</section>
 
+		<section className="tj-section tj-motion" aria-labelledby="motion-title">
+			<div className="tj-motion-frame">
+				<video src="/reels/jhumka-edit.mp4" poster="/reels/jhumka-edit.jpg" autoPlay muted loop playsInline preload="metadata" aria-label="A woman in a pink kurta showing oxidised jhumkas in warm window light" />
+			</div>
+			<div className="tj-motion-copy">
+				<p className="tj-kicker">In motion</p>
+				<h2 id="motion-title" className="tj-h2">The oxidised jhumka edit</h2>
+				<p>Silver-tone jhumkas that catch the light every time you turn. Pair them with a bright kurta for festive days, or a plain white one for every day.</p>
+				<button type="button" className="tj-btn tj-btn-dark tj-btn-lg" onClick={() => shopBy({ finish: "Oxidised" })}>Shop oxidised pieces</button>
+			</div>
+		</section>
+
 		<div className="tj-section tj-narrow">
 			<StyleFinder products={PRODUCTS} onAdd={addToCart} />
 		</div>
@@ -612,7 +653,7 @@ export default function StorePage() {
 				<p className="tj-eyebrow">Our story</p>
 				<h2 id="story-title" className="tj-h2">Small shop. Big on detail.</h2>
 				<p>Trendy Jewellery is a Udyam-registered business in Chas, Bokaro. We pick oxidised, kundan and stone designs for weddings, festivals and everyday wear, and keep prices honest: fashion jewellery that looks special without the fine-jewellery price.</p>
-				<ul className="tj-facts"><li><b>₹52</b><span>Starting price</span></li><li><b>14 days</b><span>Easy returns</span></li><li><b>All India</b><span>Delivery</span></li></ul>
+				<ul className="tj-facts"><li><b>₹54</b><span>Starting price, GST incl.</span></li><li><b>14 days</b><span>Easy returns</span></li><li><b>All India</b><span>Delivery</span></li></ul>
 			</div>
 		</section>
 
@@ -646,7 +687,7 @@ export default function StorePage() {
 				<span className="tj-card-cat">{selectedProduct.finish} · {selectedProduct.category}</span>
 				<h2 id="detail-title">{selectedProduct.name}</h2>
 				<p className="tj-price tj-price-lg">₹{selectedProduct.price.toLocaleString("en-IN")}</p>
-				<ul className="tj-perks"><li>Free delivery across India</li><li>14-day easy returns</li><li>Pay by UPI, card or net banking</li></ul>
+				<ul className="tj-perks"><li>Price includes GST</li><li>Free delivery across India</li><li>14-day easy returns</li><li>Pay by UPI, card or net banking</li></ul>
 				<p className="detail-description">{selectedProduct.desc}</p>
 				<div className="tj-detail-actions">
 					<button className="tj-btn tj-btn-dark tj-btn-lg" type="button" onClick={() => addToCart(selectedProduct.id)} disabled={(cart[selectedProduct.id] || 0) >= STOCK_LIMIT}>Add to bag</button>
