@@ -1,32 +1,52 @@
-const PRODUCTS: Record<string, { name: string; price: number; image: string }> = {
-  "1": { name: "Akruti Oxidised Damini Maangtikka", price: 599, image: "/item1.jpg" },
-  "2": { name: "Etnico Kundan Kamarband", price: 426, image: "/item2.jpg" },
-  "3": { name: "Palak Art Austrian Stone Necklace", price: 1176, image: "/item3.jpg" },
-  "4": { name: "Maharani Oxidised Stone Jhumki", price: 305, image: "/item4.jpg" },
-  "5": { name: "Darshana Oxidised Dangler (Type A)", price: 77, image: "/item5.jpg" },
-  "6": { name: "Darshana Oxidised Dangler (Type B)", price: 52, image: "/item6.jpg" },
+// All prices are what the customer pays, GST included (no tax added at checkout).
+// Each line carries its own GST rate so the receipt can show the GST inside it.
+type Priced = { name: string; price: number; image: string; gstRate: number; maxQuantity: number };
+
+const PRODUCTS: Record<string, Priced> = {
+  "1": { name: "Akruti Oxidised Damini Maangtikka", price: 617, image: "/item1.jpg", gstRate: 0.03, maxQuantity: 30 },
+  "2": { name: "Etnico Kundan Kamarband", price: 439, image: "/item2.jpg", gstRate: 0.03, maxQuantity: 30 },
+  "3": { name: "Palak Art Austrian Stone Necklace", price: 1211, image: "/item3.jpg", gstRate: 0.03, maxQuantity: 30 },
+  "4": { name: "Maharani Oxidised Stone Jhumki", price: 314, image: "/item4.jpg", gstRate: 0.03, maxQuantity: 30 },
+  "5": { name: "Darshana Oxidised Dangler (Type A)", price: 79, image: "/item5.jpg", gstRate: 0.03, maxQuantity: 30 },
+  "6": { name: "Darshana Oxidised Dangler (Type B)", price: 54, image: "/item6.jpg", gstRate: 0.03, maxQuantity: 30 },
 };
+
+// Optional gift add-ons. Dairy Milk is sold at its printed MRP (₹53 for 46 g), never above it.
+export const GIFT_EXTRAS: Record<string, Priced> = {
+  "gift-wrap": { name: "Gift wrap · box, ribbon & note card", price: 39, image: "/gift-wrap.png", gstRate: 0.18, maxQuantity: 1 },
+  "dairy-milk": { name: "Cadbury Dairy Milk chocolate (46 g)", price: 53, image: "/gift-chocolate.png", gstRate: 0.05, maxQuantity: 1 },
+};
+
+const CATALOGUE: Record<string, Priced> = { ...PRODUCTS, ...GIFT_EXTRAS };
+const paise = (value: number) => Math.round(value * 100) / 100;
 
 export function getCartPricing(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
 
   const cart: Record<string, number> = {};
-  const items: Array<{ id: string; name: string; image: string; unitPrice: number; quantity: number; lineTotal: number }> = [];
-  let subtotal = 0;
+  const items: Array<{ id: string; name: string; image: string; unitPrice: number; quantity: number; lineTotal: number; gstRate: number; gst: number }> = [];
+  let total = 0;
+  let gst = 0;
 
   for (const [id, quantity] of Object.entries(value)) {
-    const product = PRODUCTS[id];
-    if (!product || typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > 30) {
+    const product = CATALOGUE[id];
+    if (!product || typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > product.maxQuantity) {
       return null;
     }
     cart[id] = quantity;
     const lineTotal = product.price * quantity;
-    subtotal += lineTotal;
-    items.push({ id, name: product.name, image: product.image, unitPrice: product.price, quantity, lineTotal });
+    const lineGst = paise(lineTotal - lineTotal / (1 + product.gstRate));
+    total += lineTotal;
+    gst += lineGst;
+    items.push({ id, name: product.name, image: product.image, unitPrice: product.price, quantity, lineTotal, gstRate: product.gstRate, gst: lineGst });
   }
 
-  if (!Object.keys(cart).length) return null;
+  // Jewellery is required; chocolate only comes with gift wrap.
+  if (!Object.keys(cart).some(id => PRODUCTS[id])) return null;
+  if (cart["dairy-milk"] && !cart["gift-wrap"]) return null;
 
-  const tax = Math.round(subtotal * 0.03);
-  return { cart, items, subtotal, tax, total: subtotal + tax };
+  // Jewellery first, gift extras last.
+  items.sort((a, b) => Number(Boolean(GIFT_EXTRAS[a.id])) - Number(Boolean(GIFT_EXTRAS[b.id])));
+  const itemsTotal = items.filter(item => PRODUCTS[item.id]).reduce((sum, item) => sum + item.lineTotal, 0);
+  return { cart, items, subtotal: itemsTotal, tax: paise(gst), total };
 }
