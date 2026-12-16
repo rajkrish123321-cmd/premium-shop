@@ -59,6 +59,7 @@ const STOCK_LIMIT = 30;
 const CART_STORAGE_KEY = "trendy-jewellery-cart-v1";
 const WHATSAPP_NUMBER = "919279566257";
 const GIFT_WRAP_PRICE = 39;
+const SAVED_DETAILS_KEY = "trendy-jewellery-delivery-v1";
 const GIFT_CHOCOLATE_PRICE = 53;
 const ORGANIZATION_DATA = {
 	"@context": "https://schema.org",
@@ -167,6 +168,23 @@ export default function StorePage() {
 	const [giftWrap, setGiftWrap] = useState(false);
 	const [giftChocolate, setGiftChocolate] = useState(false);
 	const [giftNote, setGiftNote] = useState("");
+	const [ckStep, setCkStep] = useState<0 | 1 | 2>(0);
+	const [showAltPhone, setShowAltPhone] = useState(false);
+	useEffect(() => { if (mobileCheckoutOpen) setCkStep(0); }, [mobileCheckoutOpen]);
+	// Bring back the delivery details a customer used last time on this device.
+	useEffect(() => {
+		try {
+			const saved = JSON.parse(window.localStorage.getItem(SAVED_DETAILS_KEY) || "null");
+			if (saved && typeof saved === "object") {
+				if (typeof saved.name === "string") setName(saved.name);
+				if (typeof saved.phone === "string") setPhone(saved.phone);
+				if (typeof saved.email === "string") setEmail(saved.email);
+				if (typeof saved.address === "string") setAddress(saved.address);
+				if (typeof saved.pincode === "string") setPincode(saved.pincode);
+				if (typeof saved.landmark === "string") setLandmark(saved.landmark);
+			}
+		} catch { /* nothing saved */ }
+	}, []);
 	const displayName = session?.user?.name?.trim() || session?.user?.email?.split("@")[0] || "Guest";
 	const initials = displayName.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
 	const categoryFor = (product: Product) => product.category.includes("Earrings") ? "Earrings" : product.category === "Necklaces" ? "Necklaces" : product.category === "Maang Tikka" ? "Maang Tikka" : "Waist Chains";
@@ -360,6 +378,7 @@ export default function StorePage() {
 		showPrompt("Bag cleared", "Start fresh whenever you like.", "done");
 	};
 	const cartItemCount = Object.values(cart).reduce((totalCount, quantity) => totalCount + quantity, 0);
+	useEffect(() => { if (cartItemCount === 0) setCkStep(0); }, [cartItemCount]); // eslint-disable-line react-hooks/exhaustive-deps
 	// Wake the payment server as soon as checkout is in sight, so "Pay" opens PhonePe quickly.
 	const lastWarm = useRef(0);
 	useEffect(() => {
@@ -463,88 +482,137 @@ export default function StorePage() {
 			throw new Error(error instanceof Error ? error.message : "Unable to start payment.");
 		}
 	};
-	const renderCheckoutPanel = (id?: string) => <aside className="checkout-panel ck" id={id}>
+	// Checkout in three short steps: Bag → Delivery → Pay. One clear button at the bottom of each step.
+	const goToStep = (step: 0 | 1 | 2) => {
+		setCkStep(step);
+		window.setTimeout(() => {
+			const scroller = document.querySelector<HTMLElement>(".mobile-checkout-drawer");
+			if (scroller && scroller.offsetParent !== null) scroller.scrollTo({ top: 0, behavior: "smooth" });
+			else document.getElementById("checkout")?.scrollIntoView({ behavior: "smooth", block: "start" });
+		}, 30);
+	};
+	const continueToPay = () => {
+		if (!detailsDone) {
+			setShowErrors(true);
+			window.setTimeout(() => {
+				const form = Array.from(document.querySelectorAll<HTMLElement>(".shipping-fields")).find(element => element.offsetParent !== null);
+				const first = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+				if (first) { first.scrollIntoView({ behavior: "smooth", block: "center" }); first.focus({ preventScroll: true }); }
+			}, 60);
+			try { navigator.vibrate?.([10, 40, 10]); } catch { /* not supported */ }
+			return;
+		}
+		try { window.localStorage.setItem(SAVED_DETAILS_KEY, JSON.stringify({ name, phone, email, address, pincode, landmark })); } catch { /* storage blocked */ }
+		goToStep(2);
+	};
+	const textField = (fieldId: string, key: string, label: string, value: string, set: (value: string) => void, props: Record<string, unknown> = {}, hint?: string) => {
+		const state = fieldState(key, value.trim().length > 0);
+		return <div className={`ck-field ${state}`} key={key}>
+			<label htmlFor={fieldId}>{label}{hint && <em> {hint}</em>}</label>
+			<div className="ck-input"><input id={fieldId} value={value} onChange={event => set(event.target.value)} onBlur={() => touch(key)} aria-invalid={state === "is-invalid"} aria-describedby={`${fieldId}-msg`} required {...props} />{state === "is-valid" && <span className="ck-tick" aria-hidden="true">✓</span>}</div>
+			{state === "is-invalid" ? <small className="ck-msg" id={`${fieldId}-msg`}>{fieldErrors[key]}</small> : key === "pincode" && pinPlace ? <small className="ck-place" id={`${fieldId}-msg`}>📍 {pinPlace}</small> : null}
+		</div>;
+	};
+	const renderCheckoutPanel = (id?: string) => {
+		const pre = id || "sheet";
+		const steps = ["Bag", "Delivery", "Pay"];
+		const giftTotal = (giftWrap ? GIFT_WRAP_PRICE : 0) + (giftWrap && giftChocolate ? GIFT_CHOCOLATE_PRICE : 0);
+		return <aside className="checkout-panel ck ck-v2" id={id}>
 		<ol className="ck-steps" aria-label="Checkout steps">
-			<li className="is-done"><span>1</span>Bag</li>
-			<li className={detailsDone ? "is-done" : "is-current"}><span>2</span>Details</li>
-			<li className={detailsDone ? "is-current" : ""}><span>3</span>Pay</li>
+			{steps.map((label, index) => <li key={label} className={index < ckStep ? "is-done" : index === ckStep ? "is-current" : ""}>
+				<button type="button" disabled={index > ckStep} onClick={() => index < ckStep && goToStep(index as 0 | 1 | 2)} aria-current={index === ckStep ? "step" : undefined}><span>{index < ckStep ? "✓" : index + 1}</span>{label}</button>
+			</li>)}
 		</ol>
-		<section className="ck-block" aria-labelledby={`${id || "drawer"}-bag`}>
-			<div className="ck-block-head"><h3 id={`${id || "drawer"}-bag`}>Your bag <small>{cartItemCount} item{cartItemCount === 1 ? "" : "s"}</small></h3>{cartItemCount > 0 && <button type="button" className="ck-link" onClick={clearCart}>Clear bag</button>}</div>
-			<div className="ck-items">{Object.entries(cart).length ? Object.entries(cart).map(([itemId, qty]) => { const item = PRODUCTS.find(product => product.id === Number(itemId)); if (!item) return null; return <div className="ck-item" key={itemId}>
-				<img src={item.image} alt="" />
-				<div className="ck-item-info">
-					<strong>{item.name}</strong>
-					<span>₹{item.price.toLocaleString("en-IN")} each</span>
-					<div className="ck-qty"><button type="button" aria-label={`Remove one ${item.name}`} onClick={() => updateQuantity(item.id, -1)}>−</button><b aria-live="polite">{qty}</b><button type="button" aria-label={`Add one ${item.name}`} onClick={() => addToCart(item.id)} disabled={qty >= STOCK_LIMIT}>+</button></div>
-				</div>
-				<strong className="ck-line">₹{(item.price * qty).toLocaleString("en-IN")}</strong>
-			</div>; }) : <p className="ck-empty">Your bag is empty. Add a piece to begin.</p>}</div>
-			{(() => { const ids = Object.keys(cart).map(Number); const suggestion = ids.map(itemId => PAIRS_WITH[itemId]).find(pairId => pairId && !cart[pairId]); const pair = PRODUCTS.find(item => item.id === suggestion); if (!pair) return null; return <div className="ck-suggest"><img src={pair.image} alt="" /><div><small>Pairs well with your bag</small><strong>{pair.name}</strong></div><button type="button" onClick={() => addToCart(pair.id)}>+ Add ₹{pair.price.toLocaleString("en-IN")}</button></div>; })()}
-		</section>
-		<section className="ck-block shipping-fields" aria-labelledby={`${id || "drawer"}-details`}>
-			<h3 id={`${id || "drawer"}-details`}>Delivery details</h3>
-			{showErrors && missingCount > 0 && <p className="ck-form-alert" role="alert">Almost there: {missingCount === 1 ? "1 detail needs" : `${missingCount} details need`} attention below.</p>}
-			{([
-				{ key: "name", label: "Full name", value: name, set: (value: string) => setName(value), props: { autoComplete: "name" } },
-				{ key: "phone", label: "Mobile number", value: phone, set: (value: string) => setPhone(value.replace(/[^\d+ ]/g, "").slice(0, 14)), props: { type: "tel", inputMode: "numeric" as const, autoComplete: "tel", placeholder: "10-digit mobile" } },
-				{ key: "email", label: "Email", hint: "for your receipt", value: email, set: (value: string) => setEmail(value.trim()), props: { type: "email", inputMode: "email" as const, autoComplete: "email", placeholder: "name@gmail.com" } },
-			]).map(field => { const fieldId = `${id || "sheet"}-${field.key}`; const state = fieldState(field.key, field.value.trim().length > 0); return <div className={`ck-field ${state}`} key={field.key}>
-				<label htmlFor={fieldId}>{field.label}{field.hint && <em> {field.hint}</em>}</label>
-				<div className="ck-input"><input id={fieldId} value={field.value} onChange={event => field.set(event.target.value)} onBlur={() => touch(field.key)} aria-invalid={state === "is-invalid"} aria-describedby={`${fieldId}-msg`} required {...field.props} />{state === "is-valid" && <span className="ck-tick" aria-hidden="true">✓</span>}</div>
-				{state === "is-invalid" && <small className="ck-msg" id={`${fieldId}-msg`}>{fieldErrors[field.key]}</small>}
-			</div>; })}
-			{(() => { const fieldId = `${id || "sheet"}-address`; const state = fieldState("address", address.trim().length > 0); return <div className={`ck-field ${state}`}>
-				<label htmlFor={fieldId}>Full address</label>
-				<div className="ck-input"><textarea id={fieldId} value={address} onChange={event => setAddress(event.target.value)} onBlur={() => touch("address")} autoComplete="street-address" placeholder="House no., street, area, city" rows={3} aria-invalid={state === "is-invalid"} aria-describedby={`${fieldId}-msg`} required /></div>
-				{state === "is-invalid" && <small className="ck-msg" id={`${fieldId}-msg`}>{fieldErrors.address}</small>}
-			</div>; })()}
-			<div className="ck-row">
-				{(() => { const fieldId = `${id || "sheet"}-pincode`; const state = fieldState("pincode", pincode.length > 0); return <div className={`ck-field ${state}`}>
-					<label htmlFor={fieldId}>Pincode</label>
-					<div className="ck-input"><input id={fieldId} inputMode="numeric" value={pincode} onChange={event => setPincode(event.target.value.replace(/\D/g, "").slice(0, 6))} onBlur={() => touch("pincode")} autoComplete="postal-code" placeholder="827013" aria-invalid={state === "is-invalid"} aria-describedby={`${fieldId}-msg`} required />{state === "is-valid" && <span className="ck-tick" aria-hidden="true">✓</span>}</div>
-					{state === "is-invalid" ? <small className="ck-msg" id={`${fieldId}-msg`}>{fieldErrors.pincode}</small> : pinPlace ? <small className="ck-place" id={`${fieldId}-msg`}>{pinPlace}</small> : null}
+
+		{ckStep === 0 && <div className="ck-stage" key="bag">
+			<section className="ck-block" aria-labelledby={`${pre}-bag`}>
+				<div className="ck-block-head"><h3 id={`${pre}-bag`}>Your bag <small>{cartItemCount} item{cartItemCount === 1 ? "" : "s"}</small></h3></div>
+				<div className="ck-items">{Object.entries(cart).map(([itemId, qty]) => { const item = PRODUCTS.find(product => product.id === Number(itemId)); if (!item) return null; return <div className="ck-item" key={itemId}>
+					<img src={item.image} alt="" />
+					<div className="ck-item-info">
+						<strong>{item.name}</strong>
+						<span>₹{item.price.toLocaleString("en-IN")} each</span>
+						<div className="ck-qty"><button type="button" aria-label={qty === 1 ? `Remove ${item.name}` : `Remove one ${item.name}`} onClick={() => updateQuantity(item.id, -1)}>{qty === 1 ? "🗑" : "−"}</button><b aria-live="polite">{qty}</b><button type="button" aria-label={`Add one ${item.name}`} onClick={() => addToCart(item.id)} disabled={qty >= STOCK_LIMIT}>+</button></div>
+					</div>
+					<strong className="ck-line">₹{(item.price * qty).toLocaleString("en-IN")}</strong>
+				</div>; })}</div>
+				{(() => { const ids = Object.keys(cart).map(Number); const suggestion = ids.map(itemId => PAIRS_WITH[itemId]).find(pairId => pairId && !cart[pairId]); const pair = PRODUCTS.find(item => item.id === suggestion); if (!pair) return null; return <div className="ck-suggest"><img src={pair.image} alt="" /><div><small>Pairs well with your bag</small><strong>{pair.name}</strong></div><button type="button" onClick={() => addToCart(pair.id)}>+ Add ₹{pair.price.toLocaleString("en-IN")}</button></div>; })()}
+			</section>
+			<section className={`ck-block ck-gift${giftWrap ? " is-on" : ""}`} aria-labelledby={`${pre}-gift`}>
+				<label className="ck-gift-main">
+					<span className="ck-gift-art" aria-hidden="true"><img src="/gift-wrap.png" alt="" width={56} height={56} /></span>
+					<span className="ck-gift-copy"><strong id={`${pre}-gift`}>Make it a gift</strong><small>Gift box, satin ribbon and a handwritten card · ₹{GIFT_WRAP_PRICE}</small></span>
+					<input type="checkbox" className="ck-switch" checked={giftWrap} onChange={event => { setGiftWrap(event.target.checked); if (!event.target.checked) setGiftChocolate(false); }} />
+				</label>
+				{giftWrap && <div className="ck-gift-more">
+					<label className="ck-gift-choc">
+						<input type="checkbox" checked={giftChocolate} onChange={event => setGiftChocolate(event.target.checked)} />
+						<img src="/gift-chocolate.png" alt="" width={40} height={40} />
+						<span><strong>Add a Dairy Milk (46 g)</strong><small>Tucked inside the box · ₹{GIFT_CHOCOLATE_PRICE}</small></span>
+					</label>
+					<label className="ck-gift-note">Message for the card <em>optional</em>
+						<textarea value={giftNote} maxLength={150} rows={2} onChange={event => setGiftNote(event.target.value)} placeholder="Happy birthday, Didi! ✨" />
+						<small>{150 - giftNote.length} characters left · we never put the price inside</small>
+					</label>
+				</div>}
+			</section>
+			<ul className="ck-perks"><li>🚚 Free delivery</li><li>↩ 14-day returns</li><li>🔒 Secure payment</li></ul>
+		</div>}
+
+		{ckStep === 1 && <div className="ck-stage" key="delivery">
+			<section className="ck-block shipping-fields" aria-labelledby={`${pre}-details`}>
+				<h3 id={`${pre}-details`}>Where should we deliver?</h3>
+				<p className="ck-sub">Takes about 30 seconds. We&apos;ll remember it for next time.</p>
+				{showErrors && missingCount > 0 && <p className="ck-form-alert" role="alert">Almost there: {missingCount === 1 ? "1 detail needs" : `${missingCount} details need`} a quick fix below.</p>}
+				{textField(`${pre}-phone`, "phone", "Mobile number", phone, value => setPhone(value.replace(/[^\d+ ]/g, "").slice(0, 14)), { type: "tel", inputMode: "numeric", autoComplete: "tel", placeholder: "10-digit mobile", enterKeyHint: "next" }, "for delivery updates")}
+				{textField(`${pre}-pincode`, "pincode", "Pincode", pincode, value => setPincode(value.replace(/\D/g, "").slice(0, 6)), { inputMode: "numeric", autoComplete: "postal-code", placeholder: "e.g. 827013", enterKeyHint: "next" }, "we'll fill your city")}
+				{textField(`${pre}-name`, "name", "Full name", name, value => setName(value), { autoComplete: "name", placeholder: "Name on the parcel", enterKeyHint: "next" })}
+				{(() => { const fieldId = `${pre}-address`; const state = fieldState("address", address.trim().length > 0); return <div className={`ck-field ${state}`}>
+					<label htmlFor={fieldId}>House no., street & area</label>
+					<div className="ck-input"><textarea id={fieldId} value={address} onChange={event => setAddress(event.target.value)} onBlur={() => touch("address")} autoComplete="street-address" placeholder={pinPlace ? `House no., street, area, ${pinPlace.split(",")[0]}` : "House no., street, area, city"} rows={2} aria-invalid={state === "is-invalid"} aria-describedby={`${fieldId}-msg`} required />{state === "is-valid" && <span className="ck-tick" aria-hidden="true">✓</span>}</div>
+					{state === "is-invalid" && <small className="ck-msg" id={`${fieldId}-msg`}>{fieldErrors.address}</small>}
 				</div>; })()}
-				<div className="ck-field"><label htmlFor={`${id || "sheet"}-landmark`}>Landmark <em>optional</em></label><div className="ck-input"><input id={`${id || "sheet"}-landmark`} value={landmark} onChange={event => setLandmark(event.target.value)} placeholder="Near…" /></div></div>
-			</div>
-			<div className="ck-field"><label htmlFor={`${id || "sheet"}-alt`}>Alternate mobile <em>optional</em></label><div className="ck-input"><input id={`${id || "sheet"}-alt`} type="tel" inputMode="numeric" value={altPhone} onChange={event => setAltPhone(event.target.value)} /></div></div>
-		</section>
-		<section className={`ck-block ck-gift${giftWrap ? " is-on" : ""}`} aria-labelledby={`${id || "drawer"}-gift`}>
-			<label className="ck-gift-main">
-				<span className="ck-gift-art" aria-hidden="true"><img src="/gift-wrap.png" alt="" width={56} height={56} /></span>
-				<span className="ck-gift-copy"><strong id={`${id || "drawer"}-gift`}>Make it a gift</strong><small>Gift box, satin ribbon and a handwritten card · ₹{GIFT_WRAP_PRICE}</small></span>
-				<input type="checkbox" className="ck-switch" checked={giftWrap} onChange={event => { setGiftWrap(event.target.checked); if (!event.target.checked) setGiftChocolate(false); }} />
-			</label>
-			{giftWrap && <div className="ck-gift-more">
-				<label className="ck-gift-choc">
-					<input type="checkbox" checked={giftChocolate} onChange={event => setGiftChocolate(event.target.checked)} />
-					<img src="/gift-chocolate.png" alt="" width={40} height={40} />
-					<span><strong>Add a Dairy Milk (46 g)</strong><small>Tucked inside the box · ₹{GIFT_CHOCOLATE_PRICE}</small></span>
-				</label>
-				<label className="ck-gift-note">Message for the card <em>optional</em>
-					<textarea value={giftNote} maxLength={150} rows={2} onChange={event => setGiftNote(event.target.value)} placeholder="Happy birthday, Didi! ✨" />
-					<small>{150 - giftNote.length} characters left · we never put the price inside</small>
-				</label>
-			</div>}
-		</section>
-		<section className="ck-block" aria-labelledby={`${id || "drawer"}-pay`}>
-			<h3 id={`${id || "drawer"}-pay`}>Payment</h3>
-			<div className="ck-summary">
-				<p><span>Subtotal ({cartItemCount} item{cartItemCount === 1 ? "" : "s"})</span><span>₹{subtotal.toLocaleString("en-IN")}</span></p>
-				{giftWrap && <p><span>Gift wrap</span><span>₹{GIFT_WRAP_PRICE}</span></p>}
-				{giftWrap && giftChocolate && <p><span>Dairy Milk (46 g)</span><span>₹{GIFT_CHOCOLATE_PRICE}</span></p>}
-				<p><span>Delivery</span><span className="ck-free">Free</span></p>
-				<p className="ck-total"><span>Total</span><strong>₹{total.toLocaleString("en-IN")}</strong></p>
-				<p className="ck-gst-note"><span>Includes GST of ₹{gstIncluded.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></p>
-			</div>
-		</section>
-		<div className="ck-pay">
-			{!detailsDone && <p className="ck-pay-hint">{missingCount} delivery detail{missingCount === 1 ? "" : "s"} left · tap Pay and we&apos;ll show you which</p>}
-			<UPICheckoutButton amount={total} onPaymentInitiated={createPendingPhonePeOrder} />
-			<p className="ck-trust"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>Secure payment on PhonePe: UPI, cards, net banking or wallet. Your order is confirmed after payment.</p>
+				<div className="ck-field"><label htmlFor={`${pre}-landmark`}>Landmark <em>optional</em></label><div className="ck-input"><input id={`${pre}-landmark`} value={landmark} onChange={event => setLandmark(event.target.value)} placeholder="Near temple, school…" /></div></div>
+				{textField(`${pre}-email`, "email", "Email", email, value => setEmail(value.trim()), { type: "email", inputMode: "email", autoComplete: "email", placeholder: "name@gmail.com", enterKeyHint: "done" }, "for your receipt")}
+				{showAltPhone ? <div className="ck-field"><label htmlFor={`${pre}-alt`}>Alternate mobile <em>optional</em></label><div className="ck-input"><input id={`${pre}-alt`} type="tel" inputMode="numeric" value={altPhone} onChange={event => setAltPhone(event.target.value)} /></div></div>
+					: <button type="button" className="ck-link ck-add-alt" onClick={() => setShowAltPhone(true)}>+ Add an alternate mobile number</button>}
+			</section>
+		</div>}
+
+		{ckStep === 2 && <div className="ck-stage" key="pay">
+			<section className="ck-block ck-review">
+				<div className="ck-review-row">
+					<div><small>Deliver to</small><strong>{name}</strong><span>{address}{landmark ? `, near ${landmark}` : ""}</span><span>{pinPlace ? `${pinPlace} · ` : ""}{pincode}</span><span>📞 {phone}</span></div>
+					<button type="button" className="ck-link" onClick={() => goToStep(1)}>Change</button>
+				</div>
+				<div className="ck-review-row">
+					<div><small>Your order</small><div className="ck-thumbs">{Object.entries(cart).map(([itemId, qty]) => { const item = PRODUCTS.find(product => product.id === Number(itemId)); return item ? <span key={itemId}><img src={item.image} alt={item.name} />{qty > 1 && <b>×{qty}</b>}</span> : null; })}{giftWrap && <span><img src="/gift-wrap.png" alt="Gift wrap" /></span>}</div></div>
+					<button type="button" className="ck-link" onClick={() => goToStep(0)}>Edit</button>
+				</div>
+			</section>
+			<section className="ck-block" aria-labelledby={`${pre}-pay`}>
+				<h3 id={`${pre}-pay`}>Price details</h3>
+				<div className="ck-summary">
+					<p><span>Items ({cartItemCount})</span><span>₹{subtotal.toLocaleString("en-IN")}</span></p>
+					{giftWrap && <p><span>Gift wrap</span><span>₹{GIFT_WRAP_PRICE}</span></p>}
+					{giftWrap && giftChocolate && <p><span>Dairy Milk (46 g)</span><span>₹{GIFT_CHOCOLATE_PRICE}</span></p>}
+					<p><span>Delivery</span><span className="ck-free">Free</span></p>
+					<p className="ck-total"><span>Total</span><strong>₹{total.toLocaleString("en-IN")}</strong></p>
+					<p className="ck-gst-note"><span>Includes GST of ₹{gstIncluded.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></p>
+				</div>
+			</section>
+			<p className="ck-trust"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>You&apos;ll pay on PhonePe with UPI, card, net banking or wallet. We confirm your order by email right after.</p>
+		</div>}
+
+		<p className="ck-help"><a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, I need help with my order.")}`} target="_blank" rel="noopener noreferrer">Need help? Message us</a></p>
+		<div className="ck-footer">
+			{ckStep < 2 && <div className="ck-footer-total"><small>{ckStep === 0 ? "Total" : "To pay"}</small><strong>₹{total.toLocaleString("en-IN")}</strong>{giftTotal > 0 && <em>incl. gift</em>}</div>}
+			{ckStep === 0 && <button type="button" className="ck-next" onClick={() => goToStep(detailsDone ? 2 : 1)}>{detailsDone ? "Review & pay" : "Continue"} <span aria-hidden="true">→</span></button>}
+			{ckStep === 1 && <button type="button" className="ck-next" onClick={continueToPay}>{detailsDone ? "Continue to payment" : "Continue"} <span aria-hidden="true">→</span></button>}
+			{ckStep === 2 && <div className="ck-footer-pay"><UPICheckoutButton amount={total} onPaymentInitiated={createPendingPhonePeOrder} /></div>}
 		</div>
-		<ul className="ck-assure"><li>14-day returns</li><li>Purchase certificate</li><li><a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, I need help with my order.")}`} target="_blank" rel="noopener noreferrer">Need help? Message us</a></li></ul>
 	</aside>;
+	};
 
 	const productCard = (product: Product) => {
 		const quantity = cart[product.id] || 0;
