@@ -14,7 +14,7 @@ const PRODUCTS: Record<string, Priced> = {
   "9": { name: "Meenakari Chandbali Danglers - Maroon", price: 249, image: "https://cdn.shopify.com/s/files/1/0106/2318/9056/products/1318065D.jpg", gstRate: 0.03, maxQuantity: 30 },
   "10": { name: "Oxidised Teardrop Jhumki", price: 149, image: "https://cdn.shopify.com/s/files/1/0106/2318/9056/products/11451037OX_40382ea8-501a-45f8-a55a-f50a2b434aaa.jpg", gstRate: 0.03, maxQuantity: 30 },
   "11": { name: "Oxidised Floral Jhumki", price: 149, image: "https://cdn.shopify.com/s/files/1/0106/2318/9056/products/11451038OX_8496507e-aba1-4b6f-8078-b1c15d6b4fa4.jpg", gstRate: 0.03, maxQuantity: 30 },
-  "12": { name: "Oxidised Peacock Jhumka Danglers", price: 149, image: "https://cdn.shopify.com/s/files/1/0106/2318/9056/products/11451015OX.jpg", gstRate: 0.03, maxQuantity: 30 },
+  "12": { name: "Oxidised Peacock Jhumka Danglers", price: 149, image: "https://cdn.shopify.com/s/files/1/0106/2318/9056/products/11451016OX.jpg", gstRate: 0.03, maxQuantity: 30 },
   "13": { name: "Rainbow Stone Sparkle Danglers", price: 99, image: "https://cdn.shopify.com/s/files/1/0106/2318/9056/files/1320031RB_a384bdb3-0223-4d13-8b03-a326cebae411.jpg", gstRate: 0.03, maxQuantity: 30 },
   "14": { name: "White Stone Hoop Earrings", price: 99, image: "https://cdn.shopify.com/s/files/1/0106/2318/9056/products/K-1070W.jpg", gstRate: 0.03, maxQuantity: 30 },
   "15": { name: "Traditional Forming Necklace Set", price: 399, image: "https://cdn.shopify.com/s/files/1/0106/2318/9056/products/TxHfT3EAwS.jpg", gstRate: 0.03, maxQuantity: 30 },
