@@ -240,7 +240,7 @@ export default function StorePage() {
 		const previousOverflow = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
 		const closeOnEscape = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setSelectedProduct(null);
+			if (event.key === "Escape" && !document.querySelector(".tj-lightbox")) setSelectedProduct(null);
 		};
 		window.addEventListener("keydown", closeOnEscape);
 		return () => {
