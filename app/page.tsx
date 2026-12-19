@@ -65,6 +65,7 @@ const OUR_PICK_IDS = [4, 1, 3];
 // "Complete the look": a piece that pairs well with each product (shown, never added automatically).
 const PAIRS_WITH: Record<number, number> = { 1: 4, 2: 1, 3: 4, 4: 3, 5: 6, 6: 5, 7: 10, 8: 11, 9: 15, 10: 7, 11: 8, 12: 10, 13: 14, 14: 13, 15: 9, 16: 7 };
 const PRODUCT_FINISHES = ["All finishes", "Oxidised", "Kundan", "Stone", "Meenakari", "Gold-tone"];
+const detailPhotos = (product: Product) => Array.from(new Set([product.image, product.editorialImage].filter(Boolean)));
 const STOCK_LIMIT = 30;
 const CART_STORAGE_KEY = "trendy-jewellery-cart-v1";
 const WHATSAPP_NUMBER = "919279566257";
@@ -174,6 +175,11 @@ export default function StorePage() {
 	const [sortBy, setSortBy] = useState("featured");
 	const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 	const [detailImageZoomed, setDetailImageZoomed] = useState(false);
+	const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+	const [galleryIndex, setGalleryIndex] = useState(0);
+	const [zoomOrigin, setZoomOrigin] = useState("50% 50%");
+	const galleryRef = useRef<HTMLDivElement>(null);
+	const touchStartX = useRef<number | null>(null);
 	const [mobileCheckoutOpen, setMobileCheckoutOpen] = useState(false);
 	const [giftWrap, setGiftWrap] = useState(false);
 	const [giftChocolate, setGiftChocolate] = useState(false);
@@ -242,6 +248,29 @@ export default function StorePage() {
 			document.body.style.overflow = previousOverflow;
 		};
 	}, [selectedProduct]);
+
+	useEffect(() => {
+		setLightboxIndex(null);
+		setGalleryIndex(0);
+		setDetailImageZoomed(false);
+	}, [selectedProduct]);
+
+	useEffect(() => {
+		if (lightboxIndex === null || !selectedProduct) return;
+		const count = detailPhotos(selectedProduct).length;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				event.stopImmediatePropagation();
+				setLightboxIndex(null);
+			} else if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && count > 1) {
+				const step = event.key === "ArrowRight" ? 1 : count - 1;
+				setDetailImageZoomed(false);
+				setLightboxIndex(index => index === null ? index : (index + step) % count);
+			}
+		};
+		window.addEventListener("keydown", onKey, true);
+		return () => window.removeEventListener("keydown", onKey, true);
+	}, [lightboxIndex, selectedProduct]);
 
 	useEffect(() => {
 		if (!mobileCheckoutOpen) return;
@@ -757,10 +786,11 @@ export default function StorePage() {
 		{cartItemCount > 0 && !mobileCheckoutOpen && <button className="quick-checkout-shortcut" type="button" onClick={() => setMobileCheckoutOpen(true)}><span>{cartItemCount} item{cartItemCount === 1 ? "" : "s"} · ₹{total.toLocaleString("en-IN")}</span><strong>Checkout</strong></button>}
 		{selectedProduct && <div className="detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}><section className="product-detail-sheet tj-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
 			<button className="detail-close" type="button" aria-label="Close product details" onClick={() => setSelectedProduct(null)}>×</button>
-			<div className="tj-gallery" aria-label="Product photos">
-				{[selectedProduct.image, selectedProduct.editorialImage].map((src, index) => <button key={src} type="button" className={`tj-gallery-slide${detailImageZoomed ? " is-zoomed" : ""}`} aria-label={detailImageZoomed ? "Zoom out" : "Zoom in"} onClick={() => setDetailImageZoomed(value => !value)}><img src={src} alt={index === 0 ? selectedProduct.name : `${selectedProduct.name}, styled`} /></button>)}
+			<div className="tj-gallery" aria-label="Product photos" ref={galleryRef} onScroll={event => { const el = event.currentTarget; if (el.clientWidth) setGalleryIndex(Math.round(el.scrollLeft / el.clientWidth)); }}>
+				{detailPhotos(selectedProduct).map((src, index) => <button key={`${index}-${src}`} type="button" className="tj-gallery-slide" aria-label={`View photo ${index + 1} full screen`} onClick={() => { setDetailImageZoomed(false); setZoomOrigin("50% 50%"); setLightboxIndex(index); }}><img src={src} alt={index === 0 ? selectedProduct.name : `${selectedProduct.name}, styled`} /><span className="tj-gallery-expand" aria-hidden="true">⤢</span></button>)}
 			</div>
-			<p className="tj-gallery-hint">Swipe for more photos · tap to zoom</p>
+			{detailPhotos(selectedProduct).length > 1 && <div className="tj-gallery-thumbs" aria-label="Choose a photo">{detailPhotos(selectedProduct).map((src, index) => <button key={`thumb-${index}`} type="button" className={index === galleryIndex ? "is-active" : ""} aria-label={`Show photo ${index + 1}`} onClick={() => { const el = galleryRef.current; if (el) el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" }); setGalleryIndex(index); }}><img src={src} alt="" /></button>)}</div>}
+			<p className="tj-gallery-hint">Tap the photo to see it full screen</p>
 			<div className="detail-content">
 				<span className="tj-card-cat">{selectedProduct.finish} · {selectedProduct.category}</span>
 				<h2 id="detail-title">{selectedProduct.name}</h2>
@@ -775,7 +805,24 @@ export default function StorePage() {
 				{(() => { const pair = PRODUCTS.find(item => item.id === PAIRS_WITH[selectedProduct.id]); if (!pair) return null; const inBag = (cart[pair.id] || 0) > 0; return <div className="tj-pair"><img src={pair.image} alt="" /><div><small>Complete the look</small><strong>{pair.name}</strong><span>₹{pair.price.toLocaleString("en-IN")}</span></div><button type="button" className="tj-btn tj-btn-light" onClick={() => addToCart(pair.id)} disabled={inBag}>{inBag ? "In bag" : "Add"}</button></div>; })()}
 				<div className="product-details">{selectedProduct.specifications ? selectedProduct.specifications.map(specification => <p key={specification.label}><strong>{specification.label}</strong>{specification.value}</p>) : <><p><strong>How to wear</strong>{selectedProduct.use}</p><p><strong>Wear</strong>{selectedProduct.wear}</p><p><strong>Finish &amp; detail</strong>{selectedProduct.quality}</p></>}<p><strong>Care</strong>Keep away from water, perfume and cosmetics. Wipe gently after wear and store separately in a dry place.</p><p><strong>Returns</strong>14-day return, replacement or refund.</p></div>
 			</div>
-		</section></div>}
+		</section>
+		{lightboxIndex !== null && (() => {
+			const photos = detailPhotos(selectedProduct);
+			const current = Math.min(lightboxIndex, photos.length - 1);
+			const go = (step: number) => { setDetailImageZoomed(false); setZoomOrigin("50% 50%"); setLightboxIndex((current + step + photos.length) % photos.length); };
+			const originFrom = (element: HTMLElement, x: number, y: number) => { const rect = element.getBoundingClientRect(); return `${Math.round(((x - rect.left) / rect.width) * 100)}% ${Math.round(((y - rect.top) / rect.height) * 100)}%`; };
+			return <div className="tj-lightbox" role="dialog" aria-modal="true" aria-label={`${selectedProduct.name} photos`} onMouseDown={event => event.stopPropagation()} onClick={event => { if (event.target === event.currentTarget) setLightboxIndex(null); }} onTouchStart={event => { touchStartX.current = event.touches.length === 1 ? event.touches[0].clientX : null; }} onTouchEnd={event => { const start = touchStartX.current; touchStartX.current = null; if (start === null || detailImageZoomed || photos.length < 2) return; const dx = event.changedTouches[0].clientX - start; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); }}>
+				<div className="tj-lightbox-top"><span className="tj-lightbox-count">{current + 1} / {photos.length}</span><button type="button" className="tj-lightbox-close" aria-label="Close photo" onClick={() => setLightboxIndex(null)}>×</button></div>
+				<button type="button" className={`tj-lightbox-stage${detailImageZoomed ? " is-zoomed" : ""}`} aria-label={detailImageZoomed ? "Zoom out" : "Zoom in"} onClick={event => { setZoomOrigin(originFrom(event.currentTarget, event.clientX, event.clientY)); setDetailImageZoomed(value => !value); }} onMouseMove={event => { if (detailImageZoomed) setZoomOrigin(originFrom(event.currentTarget, event.clientX, event.clientY)); }}><img src={photos[current]} alt={selectedProduct.name} style={{ transformOrigin: zoomOrigin }} draggable={false} /></button>
+				{photos.length > 1 && <><button type="button" className="tj-lightbox-nav is-prev" aria-label="Previous photo" onClick={() => go(-1)}>‹</button><button type="button" className="tj-lightbox-nav is-next" aria-label="Next photo" onClick={() => go(1)}>›</button></>}
+				<div className="tj-lightbox-foot">
+					<p className="tj-lightbox-name">{selectedProduct.name}<span>₹{selectedProduct.price.toLocaleString("en-IN")}</span></p>
+					{photos.length > 1 && <div className="tj-lightbox-thumbs">{photos.map((src, index) => <button key={`lb-${index}`} type="button" className={index === current ? "is-active" : ""} aria-label={`Show photo ${index + 1}`} onClick={() => { setDetailImageZoomed(false); setLightboxIndex(index); }}><img src={src} alt="" /></button>)}</div>}
+					<p className="tj-lightbox-hint">{detailImageZoomed ? "Tap again to zoom out" : "Tap the photo to zoom in"}</p>
+				</div>
+			</div>;
+		})()}
+		</div>}
 		<nav className="mobile-bottom-nav tj-bottom-nav" aria-label="Primary navigation">
 			<button type="button" className={activeNav === "home" && !mobileCheckoutOpen ? "is-active" : ""} aria-current={activeNav === "home" && !mobileCheckoutOpen ? "page" : undefined} onClick={goHome}><span className="tj-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" /></svg></span>Home</button>
 			<button type="button" className={activeNav === "shop" && !mobileCheckoutOpen ? "is-active" : ""} aria-current={activeNav === "shop" && !mobileCheckoutOpen ? "page" : undefined} onClick={goShop}><span className="tj-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg></span>Shop</button>
