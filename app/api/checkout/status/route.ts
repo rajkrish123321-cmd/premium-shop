@@ -21,7 +21,7 @@ async function sendOrderEmails(order: NonNullable<Awaited<ReturnType<typeof conf
 	const items = pricing.items.map(item => `<tr><td style="padding:8px;border-bottom:1px solid #eee"><img src="${baseUrl}${item.image}" alt="${escapeHtml(item.name)}" width="64" height="64" style="display:block;width:64px;height:64px;object-fit:cover;border-radius:4px"></td><td style="padding:8px;border-bottom:1px solid #eee">${escapeHtml(item.name)} × ${item.quantity}</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right">₹${item.lineTotal.toLocaleString("en-IN")}</td></tr>`).join("");
 	const date = new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 	const total = `₹${Number(order.total_amount).toLocaleString("en-IN")}`;
-	const table = `<table style="width:100%;border-collapse:collapse"><thead><tr><th colspan="3" style="padding:8px;text-align:left">Items ordered</th></tr></thead><tbody>${items}</tbody><tfoot><tr><td colspan="2" style="padding:6px 8px;color:#666">Delivery</td><td style="padding:6px 8px;text-align:right;color:#666">Free</td></tr><tr><td colspan="2" style="padding:6px 8px;color:#666">GST included in prices</td><td style="padding:6px 8px;text-align:right;color:#666">₹${pricing.tax.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td></tr><tr><td colspan="2" style="padding:12px 8px;font-weight:bold">Total paid</td><td style="padding:12px 8px;text-align:right;font-weight:bold">${total}</td></tr></tfoot></table>`;
+	const table = `<table style="width:100%;border-collapse:collapse"><thead><tr><th colspan="3" style="padding:8px;text-align:left">Items ordered</th></tr></thead><tbody>${items}</tbody><tfoot>${pricing.discount ? `<tr><td colspan="2" style="padding:6px 8px;color:#1b7a3d">Coupon ${pricing.couponCode}</td><td style="padding:6px 8px;text-align:right;color:#1b7a3d">−₹${pricing.discount.toLocaleString("en-IN")}</td></tr>` : ""}<tr><td colspan="2" style="padding:6px 8px;color:#666">Delivery</td><td style="padding:6px 8px;text-align:right;color:#666">Free</td></tr><tr><td colspan="2" style="padding:6px 8px;color:#666">GST included in prices</td><td style="padding:6px 8px;text-align:right;color:#666">₹${pricing.tax.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td></tr><tr><td colspan="2" style="padding:12px 8px;font-weight:bold">Total paid</td><td style="padding:12px 8px;text-align:right;font-weight:bold">${total}</td></tr></tfoot></table>`;
 	const customerMessage = {
 		from: process.env.RESEND_FROM_EMAIL,
 		to: order.customer_email,
@@ -87,6 +87,8 @@ export async function GET(request: Request) {
 					amount: Number(receipt.total_amount),
 					items: pricing?.items || [],
 					gstIncluded: pricing?.tax ?? 0,
+					discount: pricing?.discount ?? 0,
+					couponCode: pricing?.couponCode ?? null,
 				},
 			});
 		}

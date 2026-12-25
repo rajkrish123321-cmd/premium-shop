@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
 import UPICheckoutButton from "@/components/UPICheckoutButton";
+import { findCoupon, isCouponLive, liveSale, couponDiscount, type Coupon } from "@/lib/coupons";
 import StyleFinder from "@/components/StyleFinder";
 import LeadCapture from "@/components/LeadCapture";
 import SmartToast, { type ToastData } from "@/components/SmartToast";
@@ -186,6 +187,22 @@ export default function StorePage() {
 	const [giftNote, setGiftNote] = useState("");
 	const [ckStep, setCkStep] = useState<0 | 1 | 2>(0);
 	const [showAltPhone, setShowAltPhone] = useState(false);
+	// Christmas sale: checked in the browser so the banner switches off by itself when the sale ends.
+	const [sale, setSale] = useState<Coupon | null>(null);
+	const [couponInput, setCouponInput] = useState("");
+	const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+	const [couponError, setCouponError] = useState("");
+	useEffect(() => { setSale(liveSale()); }, []);
+	const applyCoupon = (code: string) => {
+		const found = findCoupon(code);
+		if (!code.trim()) { setCouponError("Enter a coupon code"); return; }
+		if (!found) { setCouponError("That code isn't valid"); return; }
+		if (!isCouponLive(found)) { setCouponError("This offer has ended"); return; }
+		setAppliedCoupon(found);
+		setCouponInput(found.code);
+		setCouponError("");
+	};
+	const removeCoupon = () => { setAppliedCoupon(null); setCouponInput(""); setCouponError(""); };
 	useEffect(() => { if (mobileCheckoutOpen) setCkStep(0); }, [mobileCheckoutOpen]);
 	// Bring back the delivery details a customer used last time on this device.
 	useEffect(() => {
@@ -452,8 +469,11 @@ export default function StorePage() {
 	// Prices already include GST. Gift extras are optional; chocolate only comes with gift wrap.
 	const giftWrapCost = giftWrap ? GIFT_WRAP_PRICE : 0;
 	const giftChocolateCost = giftWrap && giftChocolate ? GIFT_CHOCOLATE_PRICE : 0;
-	const total = subtotal + giftWrapCost + giftChocolateCost;
-	const gstIncluded = Math.round((subtotal - subtotal / 1.03 + giftWrapCost - giftWrapCost / 1.18 + giftChocolateCost - giftChocolateCost / 1.05) * 100) / 100;
+	// Coupon comes off jewellery only; the server works out the same amount before payment.
+	const couponOff = appliedCoupon && isCouponLive(appliedCoupon) && subtotal > 0 ? couponDiscount(subtotal, appliedCoupon) : 0;
+	const jewelleryPaid = subtotal - couponOff;
+	const total = jewelleryPaid + giftWrapCost + giftChocolateCost;
+	const gstIncluded = Math.round((jewelleryPaid - jewelleryPaid / 1.03 + giftWrapCost - giftWrapCost / 1.18 + giftChocolateCost - giftChocolateCost / 1.05) * 100) / 100;
 	const phoneDigits = phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
 	const fieldErrors: Record<string, string> = {};
 	if (name.trim().length < 2) fieldErrors.name = "Enter your full name";
@@ -503,6 +523,7 @@ export default function StorePage() {
 				body: JSON.stringify({
 					cart: { ...cart, ...(giftWrap ? { "gift-wrap": 1 } : {}), ...(giftWrap && giftChocolate ? { "dairy-milk": 1 } : {}) },
 					giftNote: giftWrap ? giftNote : "",
+					coupon: couponOff > 0 && appliedCoupon ? appliedCoupon.code : "",
 					name,
 					email,
 					phone,
@@ -595,6 +616,21 @@ export default function StorePage() {
 					</label>
 				</div>}
 			</section>
+			<section className={`ck-block ck-coupon${couponOff > 0 ? " is-on" : ""}`} aria-labelledby={`${pre}-coupon`}>
+				<h3 id={`${pre}-coupon`}>Coupon</h3>
+				{couponOff > 0 && appliedCoupon ? <div className="ck-coupon-applied">
+					<span><b>{appliedCoupon.code}</b> applied · {appliedCoupon.percent}% off jewellery</span>
+					<strong>−₹{couponOff.toLocaleString("en-IN")}</strong>
+					<button type="button" className="ck-link" onClick={removeCoupon}>Remove</button>
+				</div> : <>
+					<form className="ck-coupon-form" onSubmit={event => { event.preventDefault(); applyCoupon(couponInput); }}>
+						<input value={couponInput} onChange={event => { setCouponInput(event.target.value.toUpperCase()); setCouponError(""); }} placeholder="Enter coupon code" aria-label="Coupon code" autoCapitalize="characters" autoComplete="off" aria-invalid={couponError ? true : undefined} />
+						<button type="submit">Apply</button>
+					</form>
+					{couponError && <p className="ck-coupon-error" role="alert">{couponError}</p>}
+					{sale && !couponError && <button type="button" className="ck-coupon-chip" onClick={() => applyCoupon(sale.code)}>🎄 Tap to apply <b>{sale.code}</b> · {sale.percent}% off till {sale.endsLabel}</button>}
+				</>}
+			</section>
 			<ul className="ck-perks"><li>🚚 Free delivery</li><li>↩ 14-day returns</li><li>🔒 Secure payment</li></ul>
 		</div>}
 
@@ -633,6 +669,7 @@ export default function StorePage() {
 				<h3 id={`${pre}-pay`}>Price details</h3>
 				<div className="ck-summary">
 					<p><span>Items ({cartItemCount})</span><span>₹{subtotal.toLocaleString("en-IN")}</span></p>
+					{couponOff > 0 && appliedCoupon && <p className="ck-discount"><span>Coupon {appliedCoupon.code}</span><span>−₹{couponOff.toLocaleString("en-IN")}</span></p>}
 					{giftWrap && <p><span>Gift wrap</span><span>₹{GIFT_WRAP_PRICE}</span></p>}
 					{giftWrap && giftChocolate && <p><span>Dairy Milk (46 g)</span><span>₹{GIFT_CHOCOLATE_PRICE}</span></p>}
 					<p><span>Delivery</span><span className="ck-free">Free</span></p>
@@ -645,7 +682,7 @@ export default function StorePage() {
 
 		<p className="ck-help"><a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi Trendy Jewellery, I need help with my order.")}`} target="_blank" rel="noopener noreferrer">Need help? Message us</a></p>
 		<div className="ck-footer">
-			{ckStep < 2 && <div className="ck-footer-total"><small>{ckStep === 0 ? "Total" : "To pay"}</small><strong>₹{total.toLocaleString("en-IN")}</strong>{giftTotal > 0 && <em>incl. gift</em>}</div>}
+			{ckStep < 2 && <div className="ck-footer-total"><small>{ckStep === 0 ? "Total" : "To pay"}</small><strong>₹{total.toLocaleString("en-IN")}</strong>{couponOff > 0 ? <em className="ck-saved">You save ₹{couponOff.toLocaleString("en-IN")}</em> : giftTotal > 0 && <em>incl. gift</em>}</div>}
 			{ckStep === 0 && <button type="button" className="ck-next" onClick={() => goToStep(detailsDone ? 2 : 1)}>{detailsDone ? "Review & pay" : "Continue"} <span aria-hidden="true">→</span></button>}
 			{ckStep === 1 && <button type="button" className="ck-next" onClick={continueToPay}>{detailsDone ? "Continue to payment" : "Continue"} <span aria-hidden="true">→</span></button>}
 			{ckStep === 2 && <div className="ck-footer-pay"><UPICheckoutButton amount={total} onPaymentInitiated={createPendingPhonePeOrder} /></div>}
@@ -676,6 +713,9 @@ export default function StorePage() {
 	return <><div className="storefront tj" id="top">
 		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PRODUCT_STRUCTURED_DATA) }} />
 		<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_DATA) }} />
+		{sale && <button type="button" className="tj-sale-bar" onClick={() => { applyCoupon(sale.code); showPrompt(`${sale.code} applied`, `${sale.percent}% off all jewellery at checkout, till ${sale.endsLabel}.`, "done"); }}>
+			<span aria-hidden="true">🎄</span> <b>{sale.label}:</b> {sale.percent}% off all jewellery with code <span className="tj-sale-code">{sale.code}</span> <em>Tap to apply · till {sale.endsLabel}</em>
+		</button>}
 		<div className="tj-announce">Free delivery across India <span aria-hidden="true">·</span> 14-day easy returns<em className="tj-announce-extra"><span aria-hidden="true">·</span> Secure PhonePe payments</em></div>
 		<header className="tj-header">
 			<a className="tj-logo" href="#top" aria-label="Trendy Jewellery home"><img className="tj-logo-mark" src="/logo-mark.png" alt="" width={34} height={34} />Trendy<span>Jewellery</span></a>
