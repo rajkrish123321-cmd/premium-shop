@@ -1,3 +1,5 @@
+import { couponDiscount, findCoupon, type Coupon } from "@/lib/coupons";
+
 // All prices are what the customer pays, GST included (no tax added at checkout).
 // Each line carries its own GST rate so the receipt can show the GST inside it.
 type Priced = { name: string; price: number; image: string; gstRate: number; maxQuantity: number };
@@ -38,7 +40,16 @@ export function getCartPricing(value: unknown) {
   let total = 0;
   let gst = 0;
 
+  let coupon: Coupon | null = null;
+
   for (const [id, quantity] of Object.entries(value)) {
+    // A coupon is saved with the order as "coupon:CODE": 1, so receipts show the same discount later.
+    if (id.startsWith("coupon:")) {
+      coupon = findCoupon(id.slice(7));
+      if (!coupon || quantity !== 1) return null;
+      cart[`coupon:${coupon.code}`] = 1;
+      continue;
+    }
     const product = CATALOGUE[id];
     if (!product || typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > product.maxQuantity) {
       return null;
@@ -58,5 +69,17 @@ export function getCartPricing(value: unknown) {
   // Jewellery first, gift extras last.
   items.sort((a, b) => Number(Boolean(GIFT_EXTRAS[a.id])) - Number(Boolean(GIFT_EXTRAS[b.id])));
   const itemsTotal = items.filter(item => PRODUCTS[item.id]).reduce((sum, item) => sum + item.lineTotal, 0);
-  return { cart, items, subtotal: itemsTotal, tax: paise(gst), total };
+
+  // Coupon: comes off jewellery only. GST is worked out again on the lower jewellery price.
+  let discount = 0;
+  if (coupon) {
+    discount = couponDiscount(itemsTotal, coupon);
+    for (const item of items) {
+      if (!PRODUCTS[item.id]) continue;
+      const share = (item.lineTotal / itemsTotal) * discount;
+      gst -= share - share / (1 + item.gstRate);
+    }
+  }
+
+  return { cart, items, subtotal: itemsTotal, discount, couponCode: coupon?.code ?? null, tax: paise(gst), total: total - discount };
 }

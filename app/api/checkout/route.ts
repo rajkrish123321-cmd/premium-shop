@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { createPendingOrder, pingDatabase } from "@/lib/neon";
 import { createPhonePePayment, getPhonePeAccessToken } from "@/lib/phonepe";
+import { findCoupon, isCouponLive } from "@/lib/coupons";
 import { getCartPricing } from "@/lib/store-pricing";
 
 // Warm-up: the shop calls this as soon as someone opens checkout, so by the time
@@ -40,7 +41,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The signed-in customer reference is invalid. Please sign in again." }, { status: 400 });
     }
 
-    const pricing = getCartPricing(cart);
+    // Coupon is checked here, at the time of ordering. The price is always worked out on the server.
+    const couponInput = typeof body?.coupon === "string" ? body.coupon.trim() : "";
+    const coupon = couponInput ? findCoupon(couponInput) : null;
+    if (couponInput && (!coupon || !isCouponLive(coupon))) {
+      return NextResponse.json({ error: "This coupon code isn't valid right now. Remove it to continue." }, { status: 400 });
+    }
+    const pricedCart = cart && typeof cart === "object" && !Array.isArray(cart)
+      ? Object.fromEntries(Object.entries(cart).filter(([id]) => !id.startsWith("coupon:")))
+      : cart;
+    const pricing = getCartPricing(coupon ? { ...pricedCart, [`coupon:${coupon.code}`]: 1 } : pricedCart);
     if (!pricing) {
       return NextResponse.json({ error: "Your cart contains invalid items or quantities." }, { status: 400 });
     }
