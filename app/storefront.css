@@ -850,7 +850,7 @@ body:has(.mobile-checkout-drawer) .tj-help,body:has(.tj-toast) .tj-help{display:
 /* Product popup on phones and tablets: keep the photo area at full size.
    Without this the popup's rows shrink to fit the screen and the photo row collapses to 0 px,
    so there is no photo to tap. */
-@media (max-width: 899px) {
+@media (max-width: 1099px) {
 	.tj .tj-detail { grid-auto-rows: max-content; align-content: start; }
 }
 /* Full-screen photo viewer: solid background so the page doesn't show through. */
